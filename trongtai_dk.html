@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRỌNG TÀI FOX-TAEKWONDO</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: sans-serif;
+            background: #121212;
+            color: #fff;
+            text-align: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #setup {
+            padding: 40px 20px;
+            height: 100%;
+            overflow-y: auto;
+        }
+        #status-bar {
+            background: #000;
+            height: 46px;
+            padding: 0 10px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #333;
+            gap: 6px;
+        }
+        #hit-feedback {
+            min-width: 92px;
+            text-align: right;
+            font-size: 0.95rem;
+            font-weight: 900;
+            color: #ffea00;
+            white-space: nowrap;
+        }
+        .grid {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            /* Chia đều khoảng trống nút R1/B1 cũ cho R3/B3 và R2/B2 (189 : 189), giữ vùng lớn của nút XOAY cũ cho R1/B1 mới (250) */
+            grid-template-rows: 1.89fr 1.89fr 2.5fr 50px;
+            gap: 8px;
+            padding: 8px;
+            height: calc(100vh - 46px);
+            height: calc(100dvh - 46px);
+            width: 100%;
+        }
+        button,
+        label.score-btn {
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: bold;
+            transition: transform 0.08s ease, opacity 0.08s ease, box-shadow 0.08s ease;
+            outline: none;
+            cursor: pointer;
+        }
+        .score-btn {
+            position: relative;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+            height: 100%;
+        }
+        /* Công tắc ẩn chuẩn WebKit để iPhone (iOS 18+ / 26+) kích hoạt rung Taptic trực tiếp khi chạm tay */
+        .ios-switch-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            opacity: 0.001;
+            pointer-events: none;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .score-btn:active,
+        .score-btn.is-pressed {
+            transform: scale(0.95);
+            opacity: 0.65;
+        }
+        .score-btn.combo-flash {
+            box-shadow: 0 0 0 4px #ffea00 inset, 0 0 18px rgba(255, 234, 0, 0.85);
+        }
+        .red-btn { background: #d9534f; }
+        .blue-btn { background: #0056b3; }
+        .btn-large { font-size: 2.8rem; }
+        /* Nút R1 / B1 mới chiếm đúng vị trí và kích thước lớn của nút XOAY cũ */
+        .btn-xlarge {
+            font-size: 3rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .btn-sub {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            line-height: 1.2;
+            opacity: 0.92;
+            color: #ffea00;
+        }
+        .locked { opacity: 0.12 !important; pointer-events: none; }
+
+        .ref-taken {
+            background: #d9534f !important;
+            opacity: 0.5;
+            pointer-events: none;
+            position: relative;
+        }
+        .ref-taken::after {
+            content: " (ĐÃ CHỌN)";
+            font-size: 0.75rem;
+            display: block;
+        }
+        .court-select-box {
+            width: 80%;
+            max-width: 420px;
+            margin: 0 auto 14px auto;
+            background: #1d1d1d;
+            border: 2px solid #444;
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: left;
+        }
+        .court-select-label {
+            display: block;
+            font-size: 0.78rem;
+            color: #ffea00;
+            font-weight: 800;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .court-select-input {
+            width: 100%;
+            background: #0d0d0d;
+            color: #ffea00;
+            border: 1.5px solid #555;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 1rem;
+            font-weight: 900;
+            outline: none;
+            cursor: pointer;
+        }
+        .court-select-input:focus {
+            border-color: #ffea00;
+        }
+        #setup-court-info {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            margin: 4px 0 14px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="setup">
+        <h2 style="margin-bottom:4px; color:#ffea00;">CHỌN TRỌNG TÀI ĐỐI KHÁNG</h2>
+        <div id="setup-court-info">Đang kết nối bảng điểm sân đấu...</div>
+        <div class="court-select-box">
+            <label for="dkCourtSelect" class="court-select-label">Chọn Sân Thi Đấu (cô lập dữ liệu từng sân)</label>
+            <select id="dkCourtSelect" class="court-select-input" onchange="onDkCourtChanged(this.value)">
+                <option value="san_1">🥊 Sân 1</option>
+                <option value="san_2">🥊 Sân 2</option>
+                <option value="san_3">🥊 Sân 3</option>
+                <option value="san_4">🥊 Sân 4</option>
+                <option value="san_5">🥊 Sân 5</option>
+                <option value="san_6">🥊 Sân 6</option>
+            </select>
+        </div>
+        <button id="btn-R1" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R1')">TRỌNG TÀI 1 (R1)</button>
+        <button id="btn-R2" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R2')">TRỌNG TÀI 2 (R2)</button>
+        <button id="btn-R3" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R3')">TRỌNG TÀI 3 (R3)</button>
+    </div>
+
+    <div id="status-bar">
+        <span id="rid-display"></span>
+        <span id="timer-state">DỪNG GIỜ</span>
+        <span id="hit-feedback"></span>
+    </div>
+
+    <div id="main-ui" class="grid">
+        <!-- HÀNG 1: 3 ĐIỂM -->
+        <label for="sw-r3" class="red-btn btn-large score-btn" data-side="r" data-pts="3">
+            <input type="checkbox" id="sw-r3" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>R +3</span>
+        </label>
+        <label for="sw-b3" class="blue-btn btn-large score-btn" data-side="b" data-pts="3">
+            <input type="checkbox" id="sw-b3" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>B +3</span>
+        </label>
+
+        <!-- HÀNG 2: 2 ĐIỂM -->
+        <label for="sw-r2" class="red-btn btn-large score-btn" data-side="r" data-pts="2">
+            <input type="checkbox" id="sw-r2" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>R +2</span>
+        </label>
+        <label for="sw-b2" class="blue-btn btn-large score-btn" data-side="b" data-pts="2">
+            <input type="checkbox" id="sw-b2" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>B +2</span>
+        </label>
+
+        <!-- HÀNG 3: 1 ĐIỂM (KIÊM ĐIỂM KỸ THUẬT KHI BẤM KÈM 2 HOẶC 3) -->
+        <label for="sw-r1" class="red-btn btn-xlarge score-btn" style="background: #a91212;" data-side="r" data-pts="1">
+            <input type="checkbox" id="sw-r1" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>R +1</span>
+            <span class="btn-sub">Điểm kỹ thuật</span>
+        </label>
+        <label for="sw-b1" class="blue-btn btn-xlarge score-btn" style="background: #00377a;" data-side="b" data-pts="1">
+            <input type="checkbox" id="sw-b1" class="ios-switch-input" switch tabindex="-1" aria-hidden="true">
+            <span>B +1</span>
+            <span class="btn-sub">Điểm kỹ thuật</span>
+        </label>
+
+        <button type="button" style="grid-column: span 2; background:#333; height: 50px; font-size: 1rem;" onclick="exitRefRole()">ĐỔI VAI TRÒ</button>
+    </div>
+
+    <script>
+        /* ================= CẤU HÌNH FIREBASE CÙNG BẢNG ĐIỂM & CÔ LẬP 6 SÂN ================= */
+        const urlParams = new URLSearchParams(window.location.search);
+        const SCHEMA_DB_URL = "https://schema-kyorugi-poomsae-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const DEFAULT_BOARD_DB_URL = "https://kyorugi-poomsae-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+        function normalizeDkCourtKey(raw) {
+            const m = String(raw || '').match(/\d+/);
+            const n = m ? Math.min(6, Math.max(1, parseInt(m[0], 10))) : 1;
+            return 'san_' + n;
+        }
+        function dkCourtKeyToLabel(key) {
+            const m = String(key || '').match(/\d+/);
+            return 'Sân ' + (m ? m[0] : '1');
+        }
+
+        const COURT_KEY = normalizeDkCourtKey(urlParams.get('court') || sessionStorage.getItem('fox_dk_ref_court') || 'san_1');
+        const COURT_LABEL = dkCourtKeyToLabel(COURT_KEY);
+        const ACTIVE_DB_URL = (urlParams.get('db') || sessionStorage.getItem('fox_dk_ref_db_' + COURT_KEY) || DEFAULT_BOARD_DB_URL).trim().replace(/\/$/, '');
+        const SPARRING_BASE = `courts/${COURT_KEY}/sparring`;
+        sessionStorage.setItem('fox_dk_ref_court', COURT_KEY);
+        sessionStorage.setItem('fox_dk_ref_db_' + COURT_KEY, ACTIVE_DB_URL);
+
+        async function resolveDkCourtDbUrlFromSchema(cKey) {
+            try {
+                const res = await fetch(`${SCHEMA_DB_URL}/viho_tournament_v1/scoreboardLinks.json`, { cache: 'no-store' });
+                if (!res.ok) return DEFAULT_BOARD_DB_URL;
+                const links = await res.json();
+                const label = dkCourtKeyToLabel(cKey);
+                const found = links && links[label] ? String(links[label]).trim().replace(/\/$/, '') : '';
+                return (found && found.startsWith('https://')) ? found : DEFAULT_BOARD_DB_URL;
+            } catch (e) {
+                return DEFAULT_BOARD_DB_URL;
+            }
+        }
+
+        async function onDkCourtChanged(nextCourtKey) {
+            const cleanKey = normalizeDkCourtKey(nextCourtKey);
+            const targetDb = await resolveDkCourtDbUrlFromSchema(cleanKey);
+            sessionStorage.setItem('fox_dk_ref_court', cleanKey);
+            sessionStorage.setItem('fox_dk_ref_db_' + cleanKey, targetDb);
+            const nextParams = new URLSearchParams(window.location.search);
+            nextParams.set('court', cleanKey);
+            nextParams.set('db', targetDb);
+            window.location.search = nextParams.toString();
+        }
+
+        if (!urlParams.get('db')) {
+            resolveDkCourtDbUrlFromSchema(COURT_KEY).then(remoteDb => {
+                if (remoteDb && remoteDb !== ACTIVE_DB_URL) {
+                    sessionStorage.setItem('fox_dk_ref_db_' + COURT_KEY, remoteDb);
+                    const p = new URLSearchParams(window.location.search);
+                    p.set('court', COURT_KEY);
+                    p.set('db', remoteDb);
+                    window.location.replace(window.location.pathname + '?' + p.toString());
+                }
+            });
+        }
+
+        const firebaseConfig = (ACTIVE_DB_URL === DEFAULT_BOARD_DB_URL) ? {
+            apiKey: "AIzaSyDCayV7_FS--gsgdxFi3X4_Fw5uniamQrU",
+            authDomain: "kyorugi-poomsae.firebaseapp.com",
+            databaseURL: DEFAULT_BOARD_DB_URL,
+            projectId: "kyorugi-poomsae",
+            storageBucket: "kyorugi-poomsae.firebasestorage.app",
+            messagingSenderId: "404722025541",
+            appId: "1:404722025541:web:dfb8c215c298df14a8cf2c",
+            measurementId: "G-0EC5CWMVSC"
+        } : {
+            databaseURL: ACTIVE_DB_URL
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const sparringRootRef = db.ref(SPARRING_BASE);
+        const matchRef = sparringRootRef.child('match');
+        const hitsRef = sparringRootRef.child('hits');
+        const refStatusRef = sparringRootRef.child('referee_status');
+        const refPwRef = sparringRootRef.child('referee_passwords');
+
+        (function initDkCourtUI() {
+            document.title = `TRỌNG TÀI ĐỐI KHÁNG (${COURT_LABEL.toUpperCase()}) - FOX-TAEKWONDO`;
+            const sel = document.getElementById('dkCourtSelect');
+            if (sel) sel.value = COURT_KEY;
+            const infoEl = document.getElementById('setup-court-info');
+            if (infoEl) infoEl.textContent = `Đang kết nối ${COURT_LABEL} • Nhánh: ${SPARRING_BASE}`;
+        })();
+
+        let myRefId = "", isRunning = false, isLockedNow = true, sessionPassword = "";
+
+        /* ================= XỬ LÝ TỔ HỢP 6 NÚT ĐA ĐIỂM (1Đ / 2Đ / 3Đ & 1+2=4 XOAY, 1+3=6 XOAY) ================= */
+        // Giữ tối đa 180ms để bắt 2 ngón bấm cùng lúc hoặc lệch nhịp (1 trước hay 2/3 trước đều nhận ngay 1 gói tin duy nhất)
+        const COMBO_WAIT_MS = 180;
+        // Cửa sổ bù trễ thêm 280ms sau khi tín hiệu đơn vừa gửi (tổng thời gian cho phép bấm lệch lên tới ~460ms)
+        const LATE_GRACE_MS = 280;
+        // Chống dội cảm ứng sau khi vừa chốt combo
+        const COMBO_DEBOUNCE_MS = 90;
+
+        const pendingCombo = { r: null, b: null };
+        const lastResolved = { r: null, b: null };
+        const lastComboTime = { r: 0, b: 0 };
+        let feedbackTimer = null;
+
+        function clearAllPendingCombos() {
+            ['r', 'b'].forEach(side => {
+                if (pendingCombo[side] && pendingCombo[side].timer) {
+                    clearTimeout(pendingCombo[side].timer);
+                }
+                pendingCombo[side] = null;
+                lastResolved[side] = null;
+                lastComboTime[side] = 0;
+            });
+        }
+
+        function showHitFeedback(side, text, isSpin = false) {
+            const el = document.getElementById('hit-feedback');
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = isSpin ? '#ff66c4' : (side === 'r' ? '#ff8a80' : '#82b1ff');
+            if (feedbackTimer) clearTimeout(feedbackTimer);
+            feedbackTimer = setTimeout(() => {
+                el.textContent = '';
+            }, 900);
+        }
+
+        function flashSideComboButtons(side, basePts) {
+            const btns = document.querySelectorAll(`.score-btn[data-side="${side}"][data-pts="1"], .score-btn[data-side="${side}"][data-pts="${basePts}"]`);
+            btns.forEach(b => {
+                b.classList.add('combo-flash');
+                setTimeout(() => b.classList.remove('combo-flash'), 220);
+            });
+        }
+
+        function pushHitToFirebase(type, extra = {}) {
+            if (!myRefId || isLockedNow) return;
+            const payload = Object.assign({
+                refId: myRefId,
+                type: type,
+                time: firebase.database.ServerValue.TIMESTAMP
+            }, extra);
+            hitsRef.push(payload);
+        }
+
+        function emitSingleHit(side, pts, now = Date.now()) {
+            lastResolved[side] = { basePts: pts, xoay: false, time: now };
+            pushHitToFirebase(side + pts, { xoay: false });
+            showHitFeedback(side, `${side.toUpperCase()} +${pts}`, false);
+        }
+
+        function triggerHaptic(pattern) {
+            try {
+                // Rung chuẩn trên Android (trên iPhone rung Taptic được kích hoạt trực tiếp qua <label> + <input switch>)
+                if (navigator && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(pattern);
+                }
+            } catch (e) {}
+        }
+
+        function emitSpinHit(side, basePts, now = Date.now(), extra = {}) {
+            lastComboTime[side] = now;
+            lastResolved[side] = { basePts: basePts, xoay: true, time: now };
+            pushHitToFirebase(side + basePts, Object.assign({ xoay: true }, extra));
+            triggerHaptic([65, 35, 85]);
+            flashSideComboButtons(side, basePts);
+            showHitFeedback(side, `${side.toUpperCase()} +${basePts * 2} XOAY`, true);
+        }
+
+        function emitLateXoayUpgrade(side, basePts, now = Date.now()) {
+            lastComboTime[side] = now;
+            if (lastResolved[side]) lastResolved[side].xoay = true;
+            pushHitToFirebase(side + 'X');
+            triggerHaptic([65, 35, 85]);
+            flashSideComboButtons(side, basePts);
+            showHitFeedback(side, `${side.toUpperCase()} +${basePts * 2} XOAY`, true);
+        }
+
+        function handleScorePress(side, pts) {
+            if (isLockedNow || !myRefId) return;
+            const now = Date.now();
+
+            // Rung phản hồi rõ ràng ngay khi ngón tay chạm nút
+            triggerHaptic(55);
+
+            // Chống dội ngay sau khi vừa chốt combo xoay
+            if (lastComboTime[side] && (now - lastComboTime[side]) < COMBO_DEBOUNCE_MS) {
+                return;
+            }
+
+            // 1. Nếu chưa có nút nào đang chờ ghép, kiểm tra trường hợp bấm nút thứ 2 hơi trễ (trong cửa sổ bù trễ LATE_GRACE_MS)
+            if (!pendingCombo[side]) {
+                const prev = lastResolved[side];
+                if (prev && !prev.xoay && (now - prev.time) <= LATE_GRACE_MS) {
+                    // Bấm 2 hoặc 3 trước -> bấm 1 sau hơi trễ => gửi rX/bX nâng cấp điểm 2/3 lên 4/6 Xoay
+                    if (pts === 1 && (prev.basePts === 2 || prev.basePts === 3)) {
+                        emitLateXoayUpgrade(side, prev.basePts, now);
+                        return;
+                    }
+                    // Bấm 1 trước -> bấm 2 hoặc 3 sau hơi trễ => báo bảng điểm thu hồi điểm 1 vừa gửi và nâng lên 4/6 Xoay
+                    if ((pts === 2 || pts === 3) && prev.basePts === 1) {
+                        emitSpinHit(side, pts, now, { upgradeFromOne: true });
+                        return;
+                    }
+                }
+
+                pendingCombo[side] = {
+                    points: new Set([pts]),
+                    firstTime: now,
+                    timer: setTimeout(() => {
+                        const buf = pendingCombo[side];
+                        pendingCombo[side] = null;
+                        if (!buf || isLockedNow) return;
+                        const flushTime = Date.now();
+                        const has1 = buf.points.has(1);
+                        const has2 = buf.points.has(2);
+                        const has3 = buf.points.has(3);
+                        if (has1 && has3) {
+                            emitSpinHit(side, 3, flushTime);
+                        } else if (has1 && has2) {
+                            emitSpinHit(side, 2, flushTime);
+                        } else {
+                            buf.points.forEach(p => emitSingleHit(side, p, flushTime));
+                        }
+                    }, COMBO_WAIT_MS)
+                };
+                return;
+            }
+
+            // 2. Đã có 1 nút đang nằm trong cửa sổ chờ COMBO_WAIT_MS
+            const buf = pendingCombo[side];
+
+            // Trường hợp bấm đúp cùng 1 nút hoặc bấm 2 rồi 3 liên tiếp (không phải tổ hợp xoay với nút 1)
+            // -> xả ngay nút trước rồi mở lượt chờ mới cho nút sau, không bị nuốt điểm
+            if (buf.points.has(pts) || (!buf.points.has(1) && pts !== 1)) {
+                clearTimeout(buf.timer);
+                pendingCombo[side] = null;
+                buf.points.forEach(p => emitSingleHit(side, p, now));
+                handleScorePress(side, pts);
+                return;
+            }
+
+            // Ghép cặp tổ hợp 1 + 2 hoặc 1 + 3 (dù bấm đồng thời hay 1 trước / 2-3 trước) -> Gửi NGAY 1 gói tin xoay duy nhất!
+            buf.points.add(pts);
+            clearTimeout(buf.timer);
+            pendingCombo[side] = null;
+
+            if (buf.points.has(1) && buf.points.has(3)) {
+                emitSpinHit(side, 3, now);
+            } else if (buf.points.has(1) && buf.points.has(2)) {
+                emitSpinHit(side, 2, now);
+            } else {
+                buf.points.forEach(p => emitSingleHit(side, p, now));
+            }
+        }
+
+        // Ngăn sự kiện click của switch nổi bọt lên label (nhưng KHÔNG chặn hành vi bật/tắt mặc định để iOS phát rung Taptic)
+        document.querySelectorAll('.ios-switch-input').forEach(sw => {
+            sw.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        });
+
+        // Gắn sự kiện đa điểm pointerdown cho tất cả 6 nút bấm điểm
+        // KHÔNG gọi e.preventDefault() trên pointerdown để Safari iOS tự kích hoạt <label> -> <input switch> tạo rung Taptic thật
+        document.querySelectorAll('.score-btn').forEach(btn => {
+            const side = btn.dataset.side;
+            const pts = parseInt(btn.dataset.pts, 10);
+
+            btn.addEventListener('pointerdown', () => {
+                btn.classList.add('is-pressed');
+                handleScorePress(side, pts);
+            });
+
+            const releaseVisual = () => btn.classList.remove('is-pressed');
+            btn.addEventListener('pointerup', releaseVisual);
+            btn.addEventListener('pointercancel', releaseVisual);
+            btn.addEventListener('pointerleave', releaseVisual);
+            btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        });
+
+        // LẮNG NGHE TOÀN BỘ TRẠNG THÁI TRẬN ĐẤU (RUN, REST, KYE-SHI)
+        matchRef.on('value', (snap) => {
+            const data = snap.val();
+            if (!data) return;
+
+            isRunning = !!data.run;
+            const isRest = !!data.isRest;
+            const isKyeShi = !!data.isKyeShi;
+            const btns = document.querySelectorAll('.score-btn');
+            const stateText = document.getElementById('timer-state');
+
+            // MÀN HÌNH TỐI KHI: (KHÔNG CHẠY) HOẶC (ĐANG NGHỈ) HOẶC (KYE-SHI)
+            isLockedNow = !isRunning || isRest || isKyeShi;
+            if (isLockedNow) {
+                clearAllPendingCombos();
+            }
+
+            btns.forEach(b => {
+                const sw = b.querySelector('.ios-switch-input');
+                if (isLockedNow) {
+                    b.classList.add('locked');
+                    b.classList.remove('is-pressed');
+                    if (sw) sw.disabled = true;
+                } else {
+                    b.classList.remove('locked');
+                    if (sw) sw.disabled = false;
+                }
+            });
+
+            if (isKyeShi) {
+                stateText.innerText = "KYE-SHI";
+                stateText.style.color = "#ffea00";
+            } else if (isRest) {
+                stateText.innerText = "NGHỈ GIỮA HIỆP";
+                stateText.style.color = "#ffea00";
+            } else {
+                stateText.innerText = isRunning ? "ĐANG ĐẤU" : "DỪNG GIỜ";
+                stateText.style.color = isRunning ? "#28a745" : "#ff4444";
+            }
+        });
+
+        refStatusRef.on('value', (snap) => {
+            const status = snap.val() || {};
+            const refIds = ['R1', 'R2', 'R3'];
+            refIds.forEach(id => {
+                const btn = document.getElementById('btn-' + id);
+                if (btn && id !== myRefId) {
+                    if (status[id]) btn.classList.add('ref-taken');
+                    else btn.classList.remove('ref-taken');
+                }
+            });
+        });
+
+        function exitRefRole() {
+            if (myRefId) {
+                refStatusRef.child(myRefId).remove().catch(() => {});
+            }
+            location.reload();
+        }
+
+        function startRef(id) {
+            refPwRef.child(id).once('value').then((snap) => {
+                const initialRawPw = snap.val();
+                const correctPw = String(initialRawPw || "").trim();
+                let userPw = "";
+
+                if (correctPw !== "") {
+                    const prompted = prompt(`NHẬP MẬT KHẨU CHO ${id} (${COURT_LABEL}):`);
+                    if (prompted === null) return;
+                    userPw = prompted.trim();
+                    if (userPw !== correctPw) {
+                        alert("SAI MẬT KHẨU! Vui lòng liên hệ thư ký.");
+                        return;
+                    }
+                }
+
+                refStatusRef.child(id).transaction((currentData) => {
+                    if (currentData === null) return true;
+                    else return;
+                }, (error, committed) => {
+                    if (committed) {
+                        myRefId = id;
+                        sessionPassword = correctPw;
+                        let hadPasswordNode = (initialRawPw !== null && initialRawPw !== undefined);
+                        refStatusRef.child(id).onDisconnect().remove();
+                        document.getElementById('setup').style.display = 'none';
+                        document.getElementById('main-ui').style.display = 'grid';
+                        document.getElementById('status-bar').style.display = 'flex';
+                        document.getElementById('rid-display').innerText = `${COURT_LABEL} • ${id}`;
+
+                        refPwRef.child(id).on('value', (pwSnap) => {
+                            const latestRaw = pwSnap.val();
+                            if (myRefId !== id) return;
+                            if (latestRaw !== null && latestRaw !== undefined) {
+                                hadPasswordNode = true;
+                                if (String(latestRaw).trim() !== sessionPassword) {
+                                    alert("MẬT KHẨU TRỌNG TÀI ĐÃ THAY ĐỔI! Vui lòng đăng nhập lại.");
+                                    exitRefRole();
+                                }
+                            } else if (hadPasswordNode) {
+                                alert("BẢNG ĐIỂM ĐÃ TẮT HOẶC KHỞI ĐỘNG LẠI!");
+                                exitRefRole();
+                            }
+                        });
+                    } else {
+                        alert("Trọng tài này đã có người chọn (hoặc đã gắn Bàn phím Bluetooth)!");
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>

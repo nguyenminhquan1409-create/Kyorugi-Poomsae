@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CỔNG ĐĂNG NHẬP THƯ KÝ - FOX-TAEKWONDO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #020617 70%);
+      min-height: 100vh;
+    }
+    .circuit-bg {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+  </style>
+</head>
+<body class="circuit-bg text-white flex items-center justify-center p-4">
+
+  <main class="w-full max-w-lg bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-md">
+    <!-- HEADER -->
+    <div class="bg-slate-950/90 px-6 py-5 border-b border-slate-800 text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-black uppercase tracking-widest mb-2">
+        🥋 HỆ THỐNG ĐIỀU HÀNH SÂN ĐẤU
+      </div>
+      <h1 class="text-xl sm:text-2xl font-black uppercase tracking-wide text-white">
+        CỔNG ĐĂNG NHẬP THƯ KÝ
+      </h1>
+      <p class="text-xs text-slate-400 mt-1">
+        Chọn Sân &amp; Đăng nhập — Tự động mở đúng bảng điểm <strong class="text-red-400">Đối kháng</strong> hoặc <strong class="text-sky-400">Quyền</strong> theo Schema tổng
+      </p>
+    </div>
+
+    <!-- BODY -->
+    <div class="p-6 space-y-4">
+      <!-- TRẠNG THÁI KẾT NỐI SCHEMA -->
+      <div id="schemaSyncBanner" class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="syncText" class="text-slate-300 font-bold truncate">Đang tải cấu hình sân từ Schema tổng...</span>
+        </div>
+        <button id="refreshSchemaBtn" type="button" onclick="loadSchemaConfiguration(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-bold text-[11px] shrink-0 cursor-pointer">
+          🔄 Tải lại
+        </button>
+      </div>
+
+      <!-- BƯỚC 1: CHỌN VAI TRÒ / SÂN -->
+      <div class="space-y-3">
+        <div>
+          <label for="roleSelect" class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
+            1. Chọn Tài Khoản Đăng Nhập
+          </label>
+          <select id="roleSelect" onchange="onRoleOrCourtChanged()" class="w-full bg-slate-800 border border-slate-600 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm font-black text-white focus:outline-none cursor-pointer">
+            <option value="Sân 1">📝 Thư ký Sân 1</option>
+            <option value="Sân 2">📝 Thư ký Sân 2</option>
+            <option value="Sân 3">📝 Thư ký Sân 3</option>
+            <option value="Sân 4">📝 Thư ký Sân 4</option>
+            <option value="Sân 5">📝 Thư ký Sân 5</option>
+            <option value="Sân 6">📝 Thư ký Sân 6</option>
+            <option value="admin">👑 Quản trị viên (Admin)</option>
+          </select>
+        </div>
+
+        <!-- CHỌN SÂN (HIỆN KHI ĐĂNG NHẬP BẰNG ADMIN) -->
+        <div id="adminCourtWrap" class="hidden">
+          <label for="adminCourtSelect" class="block text-[11px] font-black uppercase tracking-wider text-purple-300 mb-1.5">
+            Chọn Sân Muốn Vào Điều Hành (Quyền Admin)
+          </label>
+          <select id="adminCourtSelect" onchange="onRoleOrCourtChanged()" class="w-full bg-slate-800 border border-purple-500/60 focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm font-black text-amber-300 focus:outline-none cursor-pointer">
+            <option value="Sân 1">Sân 1</option>
+            <option value="Sân 2">Sân 2</option>
+            <option value="Sân 3">Sân 3</option>
+            <option value="Sân 4">Sân 4</option>
+            <option value="Sân 5">Sân 5</option>
+            <option value="Sân 6">Sân 6</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- THẺ HIỂN THỊ MÔN THI ĐẤU ĐƯỢC PHÁT HIỆN TỪ SCHEMA -->
+      <div id="courtPreviewCard" class="p-4 rounded-2xl bg-slate-950/90 border border-slate-700 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="previewCourtTitle" class="text-sm font-black uppercase text-amber-400">SÂN 1</span>
+          <span id="previewDisciplineBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-800 text-slate-300 border border-slate-600">
+            Đang kiểm tra...
+          </span>
+        </div>
+        <div id="previewDetails" class="text-xs text-slate-300 leading-relaxed">
+          Đang đồng bộ danh sách nội dung trên sân...
+        </div>
+        <div id="previewDbInfo" class="text-[11px] text-slate-500 font-semibold truncate">
+          Firebase: Đang kiểm tra...
+        </div>
+      </div>
+
+      <!-- BƯỚC 2: NHẬP MÃ PIN -->
+      <div>
+        <label for="pinInput" class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
+          2. Nhập Mã PIN (Dùng chung mã PIN trên Schema tổng)
+        </label>
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN..."
+          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-center text-lg font-black tracking-[0.25em] text-amber-300 placeholder-slate-500 focus:outline-none" />
+      </div>
+
+      <!-- THÔNG BÁO LỖI -->
+      <div id="errorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-red-950/90 border border-red-500/70 text-red-200 text-xs font-bold text-center"></div>
+
+      <!-- NÚT XÁC NHẬN VÀO SÂN -->
+      <button id="loginSubmitBtn" type="button" onclick="handlePortalLogin()"
+        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-sm uppercase tracking-wider shadow-xl transition-all cursor-pointer">
+        ✔ XÁC NHẬN &amp; MỞ BẢNG ĐIỂM
+      </button>
+
+      <!-- KHU VỰC CHỌN KYORUGI - POOMSAE (CHỈ HIỆN KHI SCHEMA TRỐNG, SAU KHI ĐÃ XÁC THỰC PIN ĐÚNG) -->
+      <div id="dualChoicePanel" class="hidden p-4 rounded-2xl bg-slate-950 border-2 border-amber-400/80 space-y-3 shadow-xl">
+        <div id="dualChoiceNote" class="text-xs font-bold text-amber-300 text-center">
+          ✅ Đăng nhập thành công! Schema hiện đang trống — chọn bảng điểm muốn mở:
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="enterVerifiedBoard('sparring')"
+            class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-black text-sm uppercase tracking-wider shadow-lg transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <span>🥊 KYORUGI</span>
+            <span class="text-[10px] font-bold text-red-100 tracking-normal normal-case">Bảng điểm Đối kháng</span>
+          </button>
+          <button type="button" onclick="enterVerifiedBoard('poomsae')"
+            class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm uppercase tracking-wider shadow-lg transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <span>🥋 POOMSAE</span>
+            <span class="text-[10px] font-bold text-sky-100 tracking-normal normal-case">Bảng điểm Quyền</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- LIÊN KẾT PHỤ TRỢ CHO TRỌNG TÀI (ĐỐI KHÁNG & QUYỀN THEO SÂN ĐANG CHỌN) -->
+      <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="openSparringJudgeForSelectedCourt()" class="text-red-400 hover:text-red-300 font-bold hover:underline cursor-pointer">
+            🥊 App Trọng tài Đối kháng
+          </button>
+          <button type="button" onclick="openPoomsaeJudgeForSelectedCourt()" class="text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer">
+            🥋 App Trọng tài Quyền
+          </button>
+        </div>
+        <div class="text-[11px] text-slate-500 font-semibold text-right">Design by Nguyễn Minh Quân - 0937.707.001</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const SCHEMA_DB_URL = "https://schema-kyorugi-poomsae-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_BOARD_DB_URL = "https://kyorugi-poomsae-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    let schemaPins = {
+      admin: "9999",
+      "Sân 1": "1111",
+      "Sân 2": "2222",
+      "Sân 3": "3333",
+      "Sân 4": "4444",
+      "Sân 5": "5555",
+      "Sân 6": "6666"
+    };
+    let schemaPinVersions = {};
+    let schemaScoreboardLinks = {
+      "Sân 1": DEFAULT_BOARD_DB_URL,
+      "Sân 2": DEFAULT_BOARD_DB_URL,
+      "Sân 3": DEFAULT_BOARD_DB_URL,
+      "Sân 4": DEFAULT_BOARD_DB_URL,
+      "Sân 5": DEFAULT_BOARD_DB_URL,
+      "Sân 6": DEFAULT_BOARD_DB_URL
+    };
+    let schemaCourtMeta = {};
+    let schemaCategories = [];
+    let verifiedContext = null;
+
+    function getCourtNumber(courtName) {
+      const m = String(courtName || '').match(/\d+/);
+      return m ? Math.min(6, Math.max(1, parseInt(m[0], 10))) : 1;
+    }
+
+    function getCourtKey(courtName) {
+      return 'san_' + getCourtNumber(courtName);
+    }
+
+    function cleanDbUrl(raw) {
+      if (!raw) return "";
+      const str = String(raw).trim();
+      const m = str.match(/https:\/\/[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app)/i);
+      return m ? m[0].replace(/\/$/, '') : str.replace(/\/$/, '');
+    }
+
+    async function fetchSchemaRest(path) {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch(`${SCHEMA_DB_URL}/${path.replace(/^\/+/, '')}.json`, {
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    function getSelectedCourtName() {
+      const role = document.getElementById('roleSelect').value;
+      if (role === 'admin') {
+        return document.getElementById('adminCourtSelect').value;
+      }
+      return role;
+    }
+
+    function categoryHasRealData(c) {
+      if (!c) return false;
+      if (c.isBracketVisible) return true;
+      const parts = Array.isArray(c.participants) ? c.participants : Object.values(c.participants || {});
+      const hasRealEntrant = parts.some(p => {
+        if (!p) return false;
+        if (String(p.name || '').trim() !== '') return true;
+        const mems = Array.isArray(p.members) ? p.members : Object.values(p.members || {});
+        return mems.some(m => String(m && m.name || '').trim() !== '');
+      });
+      if (hasRealEntrant) return true;
+      if (c.winners && Object.keys(c.winners).length > 0) return true;
+      if (c.matchScores && Object.keys(c.matchScores).length > 0) return true;
+      if (c.poomsaeConfig) {
+        const pc = c.poomsaeConfig;
+        if (pc.cutoffScores && Object.keys(pc.cutoffScores).length > 0) return true;
+        if (pc.elimScores && Object.keys(pc.elimScores).length > 0) return true;
+      }
+      return false;
+    }
+
+    function deriveCourtInfo(courtName) {
+      const cKey = getCourtKey(courtName);
+      const dbUrl = cleanDbUrl(schemaScoreboardLinks[courtName] || '') || DEFAULT_BOARD_DB_URL;
+
+      // Kiểm tra dữ liệu thật của sân trên Schema (bỏ qua mục trống mặc định chưa có VĐV)
+      const realCatsAll = (schemaCategories || []).filter(categoryHasRealData);
+      const realCatsOnCourt = realCatsAll.filter(c => (c.court || 'Sân 1') === courtName);
+      const isWholeSchemaEmpty = realCatsAll.length === 0;
+      const isCourtEmpty = realCatsOnCourt.length === 0;
+
+      if (isWholeSchemaEmpty || isCourtEmpty) {
+        return {
+          courtKey: cKey,
+          courtName: courtName,
+          dbUrl: dbUrl,
+          isEmpty: true,
+          isWholeSchemaEmpty: isWholeSchemaEmpty,
+          activeDiscipline: 'none',
+          recommendedDiscipline: 'sparring',
+          hasSparring: false,
+          hasPoomsae: false,
+          sparringCategories: 0,
+          poomsaeCategories: 0,
+          sparringRemaining: 0,
+          poomsaeRemaining: 0
+        };
+      }
+
+      // Khi sân CÓ dữ liệu thật trên Schema: dùng courtMeta (nếu đã đồng bộ) hoặc tự tính từ realCatsOnCourt
+      const meta = schemaCourtMeta && schemaCourtMeta[cKey];
+      if (meta && (meta.hasSparring || meta.hasPoomsae)) {
+        return {
+          courtKey: cKey,
+          courtName: courtName,
+          dbUrl: cleanDbUrl(meta.dbUrl || '') || dbUrl,
+          isEmpty: false,
+          isWholeSchemaEmpty: false,
+          activeDiscipline: meta.activeDiscipline || 'sparring',
+          recommendedDiscipline: meta.recommendedDiscipline || 'sparring',
+          hasSparring: !!meta.hasSparring,
+          hasPoomsae: !!meta.hasPoomsae,
+          sparringCategories: Number(meta.sparringCategories) || 0,
+          poomsaeCategories: Number(meta.poomsaeCategories) || 0,
+          sparringRemaining: Number(meta.sparringRemaining) || 0,
+          poomsaeRemaining: Number(meta.poomsaeRemaining) || 0
+        };
+      }
+
+      const spCats = realCatsOnCourt.filter(c => (c.discipline || 'sparring') !== 'poomsae');
+      const pmCats = realCatsOnCourt.filter(c => c.discipline === 'poomsae');
+      const hasSp = spCats.length > 0;
+      const hasPm = pmCats.length > 0;
+      let activeDisc = 'sparring';
+      if (hasSp && !hasPm) activeDisc = 'sparring';
+      else if (!hasSp && hasPm) activeDisc = 'poomsae';
+      else if (hasSp && hasPm) activeDisc = 'both';
+
+      return {
+        courtKey: cKey,
+        courtName: courtName,
+        dbUrl: dbUrl,
+        isEmpty: false,
+        isWholeSchemaEmpty: false,
+        activeDiscipline: activeDisc,
+        recommendedDiscipline: hasPm && !hasSp ? 'poomsae' : 'sparring',
+        hasSparring: hasSp,
+        hasPoomsae: hasPm,
+        sparringCategories: spCats.length,
+        poomsaeCategories: pmCats.length,
+        sparringRemaining: spCats.length,
+        poomsaeRemaining: pmCats.length
+      };
+    }
+
+    function renderCourtPreview() {
+      const role = document.getElementById('roleSelect').value;
+      document.getElementById('adminCourtWrap').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('dualChoicePanel').classList.add('hidden');
+      document.getElementById('errorBox').classList.add('hidden');
+      verifiedContext = null;
+
+      const courtName = getSelectedCourtName();
+      const info = deriveCourtInfo(courtName);
+
+      document.getElementById('previewCourtTitle').textContent = `${courtName.toUpperCase()} (${info.courtKey})`;
+      const badge = document.getElementById('previewDisciplineBadge');
+      const details = document.getElementById('previewDetails');
+      const dbInfo = document.getElementById('previewDbInfo');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+
+      if (info.isEmpty || info.activeDiscipline === 'none') {
+        badge.textContent = 'SCHEMA TRỐNG';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-800 text-amber-300 border border-amber-400/50';
+        details.innerHTML = info.isWholeSchemaEmpty
+          ? `Schema tổng hiện đang <b>trống</b>. Sau khi đăng nhập sẽ hiện 2 lựa chọn: <strong class="text-red-300">Kyorugi</strong> (Đối kháng) hoặc <strong class="text-sky-300">Poomsae</strong> (Quyền).`
+          : `Schema chưa có lịch thi đấu cho <b>${courtName}</b>. Sau khi đăng nhập sẽ hiện 2 lựa chọn: <strong class="text-red-300">Kyorugi</strong> hoặc <strong class="text-sky-300">Poomsae</strong>.`;
+        submitBtn.textContent = `✔ ĐĂNG NHẬP (${courtName.toUpperCase()})`;
+      } else if (info.activeDiscipline === 'sparring' || (info.activeDiscipline === 'both' && info.recommendedDiscipline === 'sparring')) {
+        badge.textContent = '🥊 KYORUGI (ĐỐI KHÁNG)';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-red-600/25 text-red-300 border border-red-500/60';
+        details.innerHTML = `Schema đang đẩy <strong class="text-red-300">${info.sparringCategories} nội dung Đối kháng</strong> (${info.sparringRemaining} trận chờ) xuống ${courtName}. Sau khi đăng nhập sẽ tự mở thẳng <b>Bảng điểm Đối kháng</b>.`;
+        submitBtn.textContent = `🥊 ĐĂNG NHẬP & MỞ KYORUGI (${courtName.toUpperCase()})`;
+      } else {
+        badge.textContent = '🥋 POOMSAE (QUYỀN)';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-sky-600/25 text-sky-300 border border-sky-400/60';
+        details.innerHTML = `Schema đang đẩy <strong class="text-sky-300">${info.poomsaeCategories} nội dung Quyền</strong> (${info.poomsaeRemaining} lượt chờ) xuống ${courtName}. Sau khi đăng nhập sẽ tự mở thẳng <b>Bảng điểm Quyền</b>.`;
+        submitBtn.textContent = `🥋 ĐĂNG NHẬP & MỞ POOMSAE (${courtName.toUpperCase()})`;
+      }
+
+      const hostName = info.dbUrl.replace(/^https?:\/\//, '').split('.')[0] || info.dbUrl;
+      dbInfo.textContent = `Firebase sân: ${hostName} • Nhánh cô lập: courts/${info.courtKey}/`;
+    }
+
+    function onRoleOrCourtChanged() {
+      renderCourtPreview();
+    }
+
+    async function loadSchemaConfiguration(showFeedback = false) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+      txt.textContent = 'Đang đồng bộ cấu hình từ Schema tổng...';
+
+      try {
+        const [pins, pinVers, sbLinks, cMeta, catsRaw] = await Promise.all([
+          fetchSchemaRest('viho_tournament_v1/pins').catch(() => null),
+          fetchSchemaRest('viho_tournament_v1/pinVersions').catch(() => null),
+          fetchSchemaRest('viho_tournament_v1/scoreboardLinks').catch(() => null),
+          fetchSchemaRest('viho_tournament_v1/courtMeta').catch(() => null),
+          fetchSchemaRest('viho_tournament_v1/categories').catch(() => null)
+        ]);
+
+        if (pins) schemaPins = { ...schemaPins, ...pins };
+        if (pinVers) schemaPinVersions = pinVers;
+        if (sbLinks) schemaScoreboardLinks = { ...schemaScoreboardLinks, ...sbLinks };
+        schemaCourtMeta = cMeta || {};
+        schemaCategories = catsRaw
+          ? (Array.isArray(catsRaw) ? catsRaw.filter(Boolean) : Object.values(catsRaw).filter(Boolean))
+          : [];
+
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        txt.textContent = showFeedback ? '✅ Đã cập nhật dữ liệu mới nhất từ Schema!' : 'Đã kết nối Schema tổng (Sẵn sàng)';
+      } catch (e) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400 shrink-0';
+        txt.textContent = 'Không kết nối được Schema (dùng cấu hình mặc định)';
+      }
+
+      renderCourtPreview();
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function enterVerifiedBoard(discipline) {
+      if (!verifiedContext) return;
+      const targetFile = discipline === 'poomsae' ? 'quyen.html' : 'doikhang.html';
+
+      sessionStorage.setItem('fox_portal_auth', 'true');
+      sessionStorage.setItem('fox_portal_role', verifiedContext.role);
+      sessionStorage.setItem('fox_portal_court', verifiedContext.info.courtKey);
+      sessionStorage.setItem('fox_portal_court_name', verifiedContext.info.courtName);
+      sessionStorage.setItem('fox_portal_db', verifiedContext.info.dbUrl);
+      sessionStorage.setItem('fox_portal_discipline', discipline);
+      sessionStorage.setItem('board_auth', 'true');
+      sessionStorage.setItem('view_role', 'thuky');
+      sessionStorage.setItem('fox_poomsae_auth', 'true');
+
+      const qs = new URLSearchParams({
+        court: verifiedContext.info.courtKey,
+        db: verifiedContext.info.dbUrl
+      });
+      window.location.href = `${targetFile}?${qs.toString()}`;
+    }
+
+    async function handlePortalLogin() {
+      const errBox = document.getElementById('errorBox');
+      errBox.classList.add('hidden');
+      const role = document.getElementById('roleSelect').value;
+      const enteredPin = document.getElementById('pinInput').value.trim();
+
+      if (!enteredPin) {
+        showError('Vui lòng nhập mã PIN để xác nhận!');
+        document.getElementById('pinInput').focus();
+        return;
+      }
+
+      const btn = document.getElementById('loginSubmitBtn');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ ĐANG XÁC THỰC VỚI SCHEMA...';
+
+      try {
+        // Luôn lấy mã PIN và trạng thái sân mới nhất ngay thời điểm xác nhận
+        await loadSchemaConfiguration(false);
+
+        const expectedPin = String(schemaPins[role] ?? '');
+        const adminPin = String(schemaPins.admin ?? '');
+        const isValid = (enteredPin === expectedPin) || (role !== 'admin' && enteredPin === adminPin);
+
+        if (!isValid) {
+          showError(`❌ Mã PIN không chính xác cho quyền "${role}"!`);
+          document.getElementById('pinInput').select();
+          return;
+        }
+
+        const courtName = getSelectedCourtName();
+        const info = deriveCourtInfo(courtName);
+        verifiedContext = { role, info };
+
+        // CHỈ hiện 2 lựa chọn Kyorugi - Poomsae khi Schema trống (chưa có dữ liệu cho sân)
+        if (!info.isEmpty && info.activeDiscipline !== 'none') {
+          const autoTarget = (info.activeDiscipline === 'poomsae' || (info.activeDiscipline === 'both' && info.recommendedDiscipline === 'poomsae'))
+            ? 'poomsae'
+            : 'sparring';
+          enterVerifiedBoard(autoTarget);
+          return;
+        }
+
+        // Schema đang trống -> hiện 2 lựa chọn Kyorugi - Poomsae để Thư ký tự chọn bảng điểm
+        const dualPanel = document.getElementById('dualChoicePanel');
+        const dualNote = document.getElementById('dualChoiceNote');
+        dualNote.textContent = info.isWholeSchemaEmpty
+          ? `✅ Đăng nhập thành công (${courtName})! Schema hiện đang trống — chọn Kyorugi hoặc Poomsae:`
+          : `✅ Đăng nhập thành công (${courtName})! Chưa có dữ liệu trên Schema cho ${courtName} — chọn Kyorugi hoặc Poomsae:`;
+        dualPanel.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        if (!verifiedContext) btn.textContent = prevText;
+      }
+    }
+
+    function openSparringJudgeForSelectedCourt() {
+      const courtName = getSelectedCourtName();
+      const info = deriveCourtInfo(courtName);
+      const qs = new URLSearchParams({
+        court: info.courtKey,
+        db: info.dbUrl
+      });
+      window.open(`trongtai_dk.html?${qs.toString()}`, '_blank');
+    }
+
+    function openPoomsaeJudgeForSelectedCourt() {
+      const courtName = getSelectedCourtName();
+      const info = deriveCourtInfo(courtName);
+      const qs = new URLSearchParams({
+        court: info.courtKey,
+        db: info.dbUrl
+      });
+      window.open(`trongtai.html?${qs.toString()}`, '_blank');
+    }
+
+    document.getElementById('pinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handlePortalLogin();
+    });
+
+    loadSchemaConfiguration(false);
+  </script>
+</body>
+</html>
