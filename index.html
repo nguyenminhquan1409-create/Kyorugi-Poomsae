@@ -7,148 +7,714 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at top, #1e293b 0%, #020617 70%);
       min-height: 100vh;
-    }
-    .circuit-bg {
+      margin: 0;
+      /* Nền sáng hiện đại, thanh lịch, tôn bật đường mạch điện và hình vẽ đòn đá Taekwondo */
+      background-color: #f3f6fb;
       background-image:
-        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
-      background-size: 36px 36px;
+        radial-gradient(ellipse 52% 52% at 8% 15%, rgba(239, 68, 68, 0.11) 0%, transparent 65%),
+        radial-gradient(ellipse 52% 52% at 92% 85%, rgba(37, 99, 235, 0.13) 0%, transparent 65%),
+        radial-gradient(ellipse 46% 42% at 50% 50%, rgba(255, 255, 255, 0.94) 0%, rgba(241, 245, 249, 0.88) 100%),
+        linear-gradient(135deg, #fff5f6 0%, #f8fafc 50%, #eff6ff 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Lưới kỹ thuật siêu mảnh làm nền cho hệ mạch điện */
+    .tech-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ================= LỚP ĐƯỜNG MẠCH ĐIỆN & DÒNG ĐIỆN CHẠY DƯỚI NỀN NGOÀI ================= */
+    .circuit-bg-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .pcb-trace-base {
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.24;
+    }
+    .pcb-trace-red { stroke: #dc2626; }
+    .pcb-trace-blue { stroke: #2563eb; }
+    .pcb-trace-slate { stroke: #475569; opacity: 0.16; }
+
+    .pcb-pulse {
+      fill: none;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 46 380;
+      animation: electricFlow 5.5s linear infinite;
+      filter: drop-shadow(0 0 4px currentColor);
+    }
+    .pcb-pulse-red {
+      stroke: #ef4444;
+      color: #ef4444;
+    }
+    .pcb-pulse-blue {
+      stroke: #2563eb;
+      color: #3b82f6;
+    }
+    .pcb-pulse-gold {
+      stroke: #f59e0b;
+      color: #f59e0b;
+      stroke-dasharray: 34 420;
+      animation-duration: 7s;
+    }
+    .pcb-pulse-slow { animation-duration: 7.2s; animation-delay: -2.1s; }
+    .pcb-pulse-fast { animation-duration: 4.4s; animation-delay: -1.3s; }
+    .pcb-pulse-rev  { animation-direction: reverse; animation-duration: 6.2s; animation-delay: -3.2s; }
+
+    @keyframes electricFlow {
+      0%   { stroke-dashoffset: 426; opacity: 0.15; }
+      12%  { opacity: 0.85; }
+      88%  { opacity: 0.85; }
+      100% { stroke-dashoffset: 0; opacity: 0.15; }
+    }
+
+    .pcb-node {
+      fill: #f8fafc;
+      stroke-width: 2;
+      opacity: 0.45;
+    }
+    .pcb-node-pulse {
+      animation: nodeGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes nodeGlow {
+      0%, 100% { opacity: 0.35; }
+      50%      { opacity: 0.9; }
+    }
+
+    /* ================= LỚP HÌNH VẼ MINH HỌA ĐÒN ĐÁ & THI ĐẤU ĐỐI KHÁNG TAEKWONDO ================= */
+    .tkd-art-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .tkd-sketch {
+      position: absolute;
+      user-select: none;
+    }
+    /* Đòn đá vòng cầu tầm cao (Dollyo Chagi) - Bên trái (Giáp Đỏ) */
+    .sketch-kick-left {
+      left: clamp(6px, 2.5vw, 48px);
+      top: 50%;
+      transform: translateY(-52%);
+      width: clamp(190px, 24vw, 340px);
+      height: auto;
+      opacity: 0.24;
+    }
+    /* Đòn đá tống ngang / xoay tầm cao (Yop Chagi / Dwit Chagi) - Bên phải (Giáp Xanh) */
+    .sketch-kick-right {
+      right: clamp(6px, 2.5vw, 48px);
+      top: 50%;
+      transform: translateY(-48%);
+      width: clamp(190px, 24vw, 340px);
+      height: auto;
+      opacity: 0.24;
+    }
+    /* Hình vẽ 2 VĐV thi đấu đối kháng (Kyorugi) nhỏ tinh tế góc trên trái */
+    .sketch-sparring-tl {
+      top: 2.5%;
+      left: 3.5%;
+      width: clamp(135px, 14vw, 200px);
+      height: auto;
+      opacity: 0.16;
+    }
+    /* Hình vẽ sơ đồ nhánh & đồng hồ điều hành góc dưới phải */
+    .sketch-bracket-br {
+      bottom: 2.5%;
+      right: 3.5%;
+      width: clamp(130px, 13.5vw, 195px);
+      height: auto;
+      opacity: 0.15;
+    }
+    /* Hình vẽ thảm đấu bát giác góc dưới trái */
+    .sketch-mat-bl {
+      bottom: 2.5%;
+      left: 3.5%;
+      width: clamp(115px, 11.5vw, 165px);
+      height: auto;
+      opacity: 0.13;
+    }
+    /* Hình vẽ đồng hồ thi đấu góc trên phải */
+    .sketch-timer-tr {
+      top: 2.5%;
+      right: 3.5%;
+      width: clamp(105px, 10.5vw, 150px);
+      height: auto;
+      opacity: 0.14;
+    }
+
+    @media (max-width: 1024px) {
+      .sketch-kick-left, .sketch-kick-right {
+        opacity: 0.13;
+        width: clamp(150px, 26vw, 230px);
+      }
+      .sketch-sparring-tl, .sketch-bracket-br, .sketch-mat-bl, .sketch-timer-tr {
+        opacity: 0.09;
+      }
+    }
+    @media (max-width: 640px) {
+      .sketch-kick-left, .sketch-kick-right { display: none; }
+    }
+
+    /* ================= KHUNG ĐĂNG NHẬP PHỐI XANH - ĐỎ ĐỐI KHÁNG HIỆN ĐẠI & SANG TRỌNG ================= */
+    .kyorugi-frame {
+      position: relative;
+      z-index: 10;
+      padding: 2.5px;
+      border-radius: 26px;
+      /* Viền ánh kim phân cực Đỏ (trái) - Bạch kim (giữa) - Xanh (phải) */
+      background: linear-gradient(125deg, #ef4444 0%, #dc2626 32%, #f8fafc 50%, #2563eb 68%, #1d4ed8 100%);
+      box-shadow:
+        0 28px 65px -16px rgba(15, 23, 42, 0.34),
+        -18px 8px 46px -14px rgba(220, 38, 38, 0.24),
+        18px 8px 46px -14px rgba(37, 99, 235, 0.26);
+    }
+
+    .kyorugi-card {
+      position: relative;
+      border-radius: 23.5px;
+      overflow: hidden;
+      /* Nền thân thẻ: Tông sâu sang trọng chuyển mượt từ ánh Đỏ ruby bên trái sang ánh Xanh sapphire bên phải */
+      background-color: #111827;
+      background-image:
+        radial-gradient(ellipse 72% 85% at 0% 65%, rgba(220, 38, 38, 0.36) 0%, transparent 64%),
+        radial-gradient(ellipse 72% 85% at 100% 65%, rgba(37, 99, 235, 0.40) 0%, transparent 64%),
+        linear-gradient(135deg, #271019 0%, #13192d 48%, #0e1c38 100%);
+    }
+
+    /* Phần đầu thẻ: Chia mảng Đỏ (Hong) - Xanh (Chung) Đối kháng sắc nét, đậm chất giải đấu quốc tế */
+    .kyorugi-header {
+      position: relative;
+      background-image:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.12) 100%),
+        linear-gradient(112deg,
+          #b91c1c 0%,
+          #dc2626 44%,
+          #7f1d1d 49.4%,
+          #1e3a8a 50.6%,
+          #2563eb 56%,
+          #1d4ed8 100%
+        );
+      overflow: hidden;
+    }
+    /* Tia sáng cắt chéo tinh tế ở giữa 2 màu Đỏ - Xanh trên Header */
+    .kyorugi-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(112deg, transparent 49.2%, rgba(255, 255, 255, 0.65) 50%, transparent 50.8%);
+      pointer-events: none;
+    }
+    /* Dải phân tách mảnh ánh Đỏ - Vàng - Xanh chân Header */
+    .kyorugi-header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, #f87171 0%, #fde047 50%, #60a5fa 100%);
+    }
+
+    /* Đường viền sáng dọc 2 cạnh thân thẻ (Đỏ cạnh trái - Xanh cạnh phải) */
+    .kyorugi-body {
+      position: relative;
+    }
+    .kyorugi-body::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      left: 0;
+      width: 3px;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.85), rgba(239, 68, 68, 0.08));
+      border-radius: 0 4px 4px 0;
+      pointer-events: none;
+    }
+    .kyorugi-body::after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      right: 0;
+      width: 3px;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.88), rgba(59, 130, 246, 0.08));
+      border-radius: 4px 0 0 4px;
+      pointer-events: none;
+    }
+
+    /* Ô nhập liệu kính mờ thanh thoát, tương phản chữ trắng cực sạch */
+    .glass-field {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .glass-field:focus {
+      background: rgba(15, 23, 42, 0.82);
+      border-color: #fde047;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+    }
+    .glass-field option {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .glass-panel {
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.16) 0%, rgba(15, 23, 42, 0.64) 50%, rgba(37, 99, 235, 0.18) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Nút ĐĂNG NHẬP phối chuyển sắc Đỏ - Xanh Đối kháng cao cấp */
+    .btn-login-kyorugi {
+      background: linear-gradient(98deg, #dc2626 0%, #e11d48 28%, #2563eb 72%, #1d4ed8 100%);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      box-shadow:
+        -6px 8px 22px -6px rgba(220, 38, 38, 0.45),
+        6px 8px 22px -6px rgba(37, 99, 235, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-login-kyorugi:hover {
+      filter: brightness(1.09);
+      box-shadow:
+        -8px 10px 26px -6px rgba(239, 68, 68, 0.58),
+        8px 10px 26px -6px rgba(59, 130, 246, 0.60),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    .btn-login-kyorugi:active {
+      transform: scale(0.985);
+    }
+
+    /* Chấm tròn trạng thái kết nối góc trên bên phải (không viền, nhỏ 80% so với bản cũ) */
+    .status-dot-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      padding: 4px;
+      background: transparent;
+      border: none;
+      outline: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .status-dot-btn:hover {
+      transform: scale(1.15);
+    }
+    .dot-connected {
+      background-color: #34d399;
+      box-shadow: 0 0 8px #10b981, 0 0 13px rgba(16, 185, 129, 0.85);
+    }
+    .dot-loading {
+      background-color: #fbbf24;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+    .dot-disconnected {
+      background-color: #ef4444;
+      box-shadow: 0 0 8px #ef4444, 0 0 13px rgba(239, 68, 68, 0.9);
+    }
+
+    /* Làm mờ khu vực đăng nhập khi bảng chọn Kyorugi / Poomsae hiện chính giữa */
+    #loginFrame {
+      transition: filter 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+    }
+    #loginFrame.login-blurred {
+      filter: blur(7px) brightness(0.62);
+      transform: scale(0.98);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Popup chọn bảng điểm chính giữa màn hình */
+    .dual-modal-backdrop {
+      background: rgba(2, 6, 23, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      animation: fadeBackdrop 0.2s ease-out;
+    }
+    .dual-modal-box {
+      background: linear-gradient(145deg, #0f172a 0%, #090e1d 55%, #0c1730 100%);
+      border: 2px solid rgba(253, 224, 71, 0.92);
+      box-shadow:
+        0 28px 70px -10px rgba(0, 0, 0, 0.85),
+        -12px 0 36px -10px rgba(220, 38, 38, 0.35),
+        12px 0 36px -10px rgba(37, 99, 235, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      animation: popModal 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeBackdrop {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes popModal {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
     }
   </style>
 </head>
-<body class="circuit-bg text-white flex items-center justify-center p-4">
+<body class="text-white flex items-center justify-center p-4 sm:p-6">
+  <!-- Lưới nền kỹ thuật -->
+  <div class="tech-grid" aria-hidden="true"></div>
 
-  <main class="w-full max-w-lg bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-md">
-    <!-- HEADER -->
-    <div class="bg-slate-950/90 px-6 py-5 border-b border-slate-800 text-center">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-black uppercase tracking-widest mb-2">
-        🥋 HỆ THỐNG ĐIỀU HÀNH SÂN ĐẤU
-      </div>
-      <h1 class="text-xl sm:text-2xl font-black uppercase tracking-wide text-white">
-        CỔNG ĐĂNG NHẬP THƯ KÝ
-      </h1>
-      <p class="text-xs text-slate-400 mt-1">
-        Chọn Sân &amp; Đăng nhập — Tự động mở đúng bảng điểm <strong class="text-red-400">Đối kháng</strong> hoặc <strong class="text-sky-400">Quyền</strong> theo Schema tổng
-      </p>
-    </div>
+  <!-- LỚP 1: ĐƯỜNG MẠCH ĐIỆN & DÒNG ĐIỆN CHẠY NGẦM DƯỚI NỀN NGOÀI -->
+  <svg class="circuit-bg-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <!-- Mạch điện nhánh Trái (Tông Đỏ - Hong) -->
+    <g>
+      <path id="pcb-l1" class="pcb-trace-base pcb-trace-red" d="M 0 190 H 190 L 250 250 H 470 L 530 310 H 710" />
+      <path class="pcb-pulse pcb-pulse-red" d="M 0 190 H 190 L 250 250 H 470 L 530 310 H 710" />
 
-    <!-- BODY -->
-    <div class="p-6 space-y-4">
-      <!-- TRẠNG THÁI KẾT NỐI SCHEMA -->
-      <div id="schemaSyncBanner" class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-          <span id="syncText" class="text-slate-300 font-bold truncate">Đang tải cấu hình sân từ Schema tổng...</span>
+      <path class="pcb-trace-base pcb-trace-red" d="M 0 430 H 150 L 210 370 H 390 L 450 430 H 690" />
+      <path class="pcb-pulse pcb-pulse-red pcb-pulse-slow" d="M 0 430 H 150 L 210 370 H 390 L 450 430 H 690" />
+
+      <path class="pcb-trace-base pcb-trace-red" d="M 0 690 H 230 L 300 620 H 480 L 545 555 H 720" />
+      <path class="pcb-pulse pcb-pulse-red pcb-pulse-fast" d="M 0 690 H 230 L 300 620 H 480 L 545 555 H 720" />
+
+      <path class="pcb-trace-base pcb-trace-slate" d="M 110 900 V 740 L 170 680 V 520 L 240 450 H 430" />
+      <path class="pcb-pulse pcb-pulse-gold pcb-pulse-rev" d="M 110 900 V 740 L 170 680 V 520 L 240 450 H 430" />
+
+      <path class="pcb-trace-base pcb-trace-slate" d="M 330 0 V 140 L 395 205 H 580 L 635 260" />
+
+      <!-- Điểm hàn mạch (Via / Solder pads) bên trái -->
+      <circle cx="190" cy="190" r="4.5" class="pcb-node pcb-trace-red" />
+      <circle cx="470" cy="250" r="4.5" class="pcb-node pcb-trace-red pcb-node-pulse" />
+      <circle cx="390" cy="370" r="4.5" class="pcb-node pcb-trace-red" />
+      <circle cx="300" cy="620" r="4.5" class="pcb-node pcb-trace-red pcb-node-pulse" />
+      <circle cx="480" cy="620" r="4" class="pcb-node pcb-trace-red" />
+      <circle cx="170" cy="520" r="4" class="pcb-node pcb-trace-slate" />
+    </g>
+
+    <!-- Mạch điện nhánh Phải (Tông Xanh - Chung) -->
+    <g>
+      <path class="pcb-trace-base pcb-trace-blue" d="M 1600 205 H 1400 L 1340 265 H 1125 L 1065 325 H 890" />
+      <path class="pcb-pulse pcb-pulse-blue" d="M 1600 205 H 1400 L 1340 265 H 1125 L 1065 325 H 890" />
+
+      <path class="pcb-trace-base pcb-trace-blue" d="M 1600 455 H 1445 L 1385 395 H 1205 L 1145 455 H 910" />
+      <path class="pcb-pulse pcb-pulse-blue pcb-pulse-slow" d="M 1600 455 H 1445 L 1385 395 H 1205 L 1145 455 H 910" />
+
+      <path class="pcb-trace-base pcb-trace-blue" d="M 1600 710 H 1365 L 1295 640 H 1110 L 1045 575 H 885" />
+      <path class="pcb-pulse pcb-pulse-blue pcb-pulse-fast" d="M 1600 710 H 1365 L 1295 640 H 1110 L 1045 575 H 885" />
+
+      <path class="pcb-trace-base pcb-trace-slate" d="M 1485 0 V 150 L 1420 215 V 365 L 1350 435 H 1165" />
+      <path class="pcb-pulse pcb-pulse-gold" d="M 1485 0 V 150 L 1420 215 V 365 L 1350 435 H 1165" />
+
+      <path class="pcb-trace-base pcb-trace-slate" d="M 1260 900 V 755 L 1195 690 H 1015 L 960 635" />
+
+      <!-- Điểm hàn mạch bên phải -->
+      <circle cx="1400" cy="205" r="4.5" class="pcb-node pcb-trace-blue" />
+      <circle cx="1125" cy="265" r="4.5" class="pcb-node pcb-trace-blue pcb-node-pulse" />
+      <circle cx="1205" cy="395" r="4.5" class="pcb-node pcb-trace-blue" />
+      <circle cx="1295" cy="640" r="4.5" class="pcb-node pcb-trace-blue pcb-node-pulse" />
+      <circle cx="1110" cy="640" r="4" class="pcb-node pcb-trace-blue" />
+      <circle cx="1420" cy="365" r="4" class="pcb-node pcb-trace-slate" />
+    </g>
+
+    <!-- Trục mạch ngang liên kết ngầm trên & dưới -->
+    <g>
+      <path class="pcb-trace-base pcb-trace-slate" d="M 520 72 H 685 L 725 112 H 875 L 915 72 H 1080" />
+      <path class="pcb-pulse pcb-pulse-blue pcb-pulse-slow" d="M 520 72 H 685 L 725 112 H 875 L 915 72 H 1080" />
+      <path class="pcb-trace-base pcb-trace-slate" d="M 510 832 H 675 L 715 792 H 885 L 925 832 H 1090" />
+      <path class="pcb-pulse pcb-pulse-red pcb-pulse-rev" d="M 510 832 H 675 L 715 792 H 885 L 925 832 H 1090" />
+    </g>
+  </svg>
+
+  <!-- LỚP 2: HÌNH VẼ MINH HỌA NÉT ĐÒN ĐÁ TAEKWONDO & THI ĐẤU ĐỐI KHÁNG (PHONG CÁCH LINE-ART) -->
+  <div class="tkd-art-layer" aria-hidden="true">
+
+    <!-- BÊN TRÁI: VẼ NÉT ĐÒN ĐÁ VÒNG CẦU TẦM CAO (DOLLYO CHAGI - VĐV GIÁP ĐỎ) -->
+    <svg class="tkd-sketch sketch-kick-left" viewBox="0 0 380 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Vòng cung năng lượng & nét vút đòn đá kiểu vẽ tay -->
+      <path d="M 192 262 Q 292 232 344 96" stroke="#dc2626" stroke-width="3" stroke-dasharray="14 8" opacity="0.7" />
+      <path d="M 218 232 Q 294 202 332 110" stroke="#dc2626" stroke-width="2" opacity="0.55" />
+      <path d="M 332 76 L 354 68 M 344 94 L 364 96 M 322 64 L 334 48" stroke="#b91c1c" stroke-width="2.6" />
+
+      <!-- Bóng mặt thảm nhẹ -->
+      <ellipse cx="132" cy="342" rx="68" ry="10" fill="#dc2626" opacity="0.16" />
+
+      <!-- Đầu & Nón bảo hộ Đỏ -->
+      <path d="M 96 106 C 92 84 114 74 132 84 C 142 90 144 106 136 118 C 124 126 104 122 96 106 Z" fill="#dc2626" fill-opacity="0.16" stroke="#991b1b" stroke-width="3.2" />
+      <!-- Mặt & quai nón -->
+      <path d="M 134 94 C 142 98 144 108 136 116 L 126 122" stroke="#991b1b" stroke-width="2.6" />
+      <path d="M 106 112 L 128 119" stroke="#991b1b" stroke-width="2" />
+
+      <!-- Cổ & Áo võ Dobok cổ chữ V + Giáp Đỏ (Hogu) -->
+      <path d="M 118 124 L 100 146 L 128 214 L 176 200 L 154 136 Z" fill="#ffffff" fill-opacity="0.65" stroke="#991b1b" stroke-width="3.2" />
+      <!-- Giáp Hogu đỏ vẽ nét -->
+      <path d="M 108 148 C 122 140 140 138 156 144 L 170 194 C 156 204 136 206 124 202 Z" fill="#dc2626" fill-opacity="0.22" stroke="#b91c1c" stroke-width="2.8" />
+      <!-- Đường nét cổ áo đen Taekwondo -->
+      <path d="M 122 126 L 138 152 L 146 132" stroke="#1e293b" stroke-width="3.2" />
+      <!-- Nét gấp vải giáp -->
+      <path d="M 122 164 L 156 158 M 126 178 L 160 172" stroke="#b91c1c" stroke-width="1.8" opacity="0.7" />
+
+      <!-- Tay thủ trước & tay kéo đà sau -->
+      <path d="M 154 142 L 182 162 L 198 142" stroke="#991b1b" stroke-width="3.6" />
+      <circle cx="201" cy="138" r="7" fill="#dc2626" fill-opacity="0.25" stroke="#991b1b" stroke-width="2.8" />
+      <path d="M 104 148 L 80 172 L 98 190" stroke="#991b1b" stroke-width="3.4" />
+      <circle cx="102" cy="193" r="6.5" fill="#dc2626" fill-opacity="0.25" stroke="#991b1b" stroke-width="2.6" />
+
+      <!-- Đai đen (Black Belt) tung bay theo đà xoay hông -->
+      <path d="M 126 206 Q 152 204 176 196" stroke="#0f172a" stroke-width="5.5" />
+      <path d="M 134 208 Q 112 228 92 246" stroke="#0f172a" stroke-width="4.2" />
+      <path d="M 142 206 Q 124 236 116 262" stroke="#0f172a" stroke-width="3.8" />
+
+      <!-- Chân trụ (chân trái xoay gót vững chắc, ống quần Dobok rộng) -->
+      <path d="M 128 212 L 114 274 L 118 328 L 142 328 L 148 272 L 154 218" fill="#ffffff" fill-opacity="0.6" stroke="#991b1b" stroke-width="3.2" />
+      <path d="M 126 244 L 136 276" stroke="#991b1b" stroke-width="1.8" opacity="0.6" />
+      <!-- Bàn chân trụ xoay gót -->
+      <path d="M 118 328 L 96 336 C 94 342 108 344 138 340 L 142 328" fill="#dc2626" fill-opacity="0.16" stroke="#991b1b" stroke-width="3" />
+
+      <!-- Chân đá tầm cao (Dollyo Chagi vươn thẳng lên góc phải) -->
+      <path d="M 156 202 L 222 146 L 296 92 L 306 108 L 238 172 L 176 218" fill="#ffffff" fill-opacity="0.72" stroke="#991b1b" stroke-width="3.4" />
+      <!-- Nếp gấp ống quần võ khi đá -->
+      <path d="M 192 184 L 228 158 M 248 138 L 284 110" stroke="#991b1b" stroke-width="1.8" opacity="0.65" />
+      <!-- Mu bàn chân đá duỗi căng (bọc giáp chân) -->
+      <path d="M 296 92 L 328 78 C 336 80 336 88 326 96 L 306 108 Z" fill="#dc2626" fill-opacity="0.28" stroke="#991b1b" stroke-width="3.2" />
+    </svg>
+
+    <!-- BÊN PHẢI: VẼ NÉT ĐÒN ĐÁ TỐNG NGANG TẦM CAO (YOP CHAGI - VĐV GIÁP XANH) -->
+    <svg class="tkd-sketch sketch-kick-right" viewBox="0 0 380 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Đường nét vút gió & xung lực tống ngang -->
+      <path d="M 148 112 L 54 92 M 136 138 L 42 128 M 156 160 L 82 158" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="18 10" opacity="0.68" />
+      <path d="M 44 96 L 24 88 M 38 114 L 18 116 M 50 130 L 32 142" stroke="#1d4ed8" stroke-width="2.6" />
+
+      <!-- Bóng mặt thảm -->
+      <ellipse cx="246" cy="342" rx="68" ry="10" fill="#2563eb" opacity="0.16" />
+
+      <!-- Đầu & Nón bảo hộ Xanh -->
+      <path d="M 284 110 C 288 88 266 78 248 88 C 238 94 236 110 244 122 C 256 130 276 126 284 110 Z" fill="#2563eb" fill-opacity="0.18" stroke="#1e3a8a" stroke-width="3.2" />
+      <path d="M 246 98 C 238 102 236 112 244 120 L 254 126" stroke="#1e3a8a" stroke-width="2.6" />
+      <path d="M 274 116 L 252 123" stroke="#1e3a8a" stroke-width="2" />
+
+      <!-- Thân áo Dobok & Giáp Xanh (Hogu) nghiêng thân chuẩn Yop Chagi -->
+      <path d="M 262 128 L 280 152 L 250 218 L 202 200 L 226 138 Z" fill="#ffffff" fill-opacity="0.65" stroke="#1e3a8a" stroke-width="3.2" />
+      <path d="M 272 154 C 258 144 240 142 224 148 L 210 196 C 224 206 244 208 256 204 Z" fill="#2563eb" fill-opacity="0.22" stroke="#1d4ed8" stroke-width="2.8" />
+      <path d="M 258 130 L 242 156 L 234 136" stroke="#0f172a" stroke-width="3.2" />
+      <path d="M 258 168 L 224 162 M 254 182 L 220 176" stroke="#1d4ed8" stroke-width="1.8" opacity="0.7" />
+
+      <!-- Tay thủ trước & tay cân bằng sau -->
+      <path d="M 224 146 L 194 168 L 180 148" stroke="#1e3a8a" stroke-width="3.6" />
+      <circle cx="177" cy="144" r="7" fill="#2563eb" fill-opacity="0.25" stroke="#1e3a8a" stroke-width="2.8" />
+      <path d="M 276 154 L 300 178 L 282 196" stroke="#1e3a8a" stroke-width="3.4" />
+      <circle cx="278" cy="199" r="6.5" fill="#2563eb" fill-opacity="0.25" stroke="#1e3a8a" stroke-width="2.6" />
+
+      <!-- Đai đen bay về phía sau -->
+      <path d="M 252 210 Q 226 206 202 198" stroke="#0f172a" stroke-width="5.5" />
+      <path d="M 244 212 Q 268 230 290 246" stroke="#0f172a" stroke-width="4.2" />
+      <path d="M 236 210 Q 254 240 264 266" stroke="#0f172a" stroke-width="3.8" />
+
+      <!-- Chân trụ vững chắc bên phải -->
+      <path d="M 250 216 L 264 274 L 260 328 L 236 328 L 230 272 L 224 220" fill="#ffffff" fill-opacity="0.6" stroke="#1e3a8a" stroke-width="3.2" />
+      <path d="M 252 246 L 242 278" stroke="#1e3a8a" stroke-width="1.8" opacity="0.6" />
+      <path d="M 260 328 L 284 336 C 286 342 270 344 240 340 L 236 328" fill="#2563eb" fill-opacity="0.16" stroke="#1e3a8a" stroke-width="3" />
+
+      <!-- Chân đá tống ngang (Yop Chagi) thẳng tắp sang trái với cạnh bàn chân dựng đứng -->
+      <path d="M 222 198 L 148 148 L 76 112 L 68 130 L 138 176 L 204 216" fill="#ffffff" fill-opacity="0.72" stroke="#1e3a8a" stroke-width="3.4" />
+      <path d="M 186 184 L 146 160 M 126 146 L 88 124" stroke="#1e3a8a" stroke-width="1.8" opacity="0.65" />
+      <!-- Cạnh bàn chân & gót tống ngang đặc trưng Taekwondo -->
+      <path d="M 76 112 L 64 94 C 56 94 52 104 54 124 C 56 132 62 134 68 130 Z" fill="#2563eb" fill-opacity="0.3" stroke="#1e3a8a" stroke-width="3.2" />
+    </svg>
+
+    <!-- GÓC TRÊN TRÁI: VẼ NÉT CẶP THI ĐẤU ĐỐI KHÁNG (KYORUGI CLASH) -->
+    <svg class="tkd-sketch sketch-sparring-tl" viewBox="0 0 240 130" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- VĐV Đỏ bên trái đang vào đòn -->
+      <circle cx="56" cy="30" r="10" fill="#dc2626" fill-opacity="0.2" stroke="#b91c1c" stroke-width="2.4" />
+      <path d="M 52 42 L 46 72 L 68 70 L 64 42 Z" fill="#dc2626" fill-opacity="0.18" stroke="#b91c1c" stroke-width="2.4" />
+      <path d="M 48 72 L 42 110 M 64 66 L 106 46" stroke="#b91c1c" stroke-width="3" />
+      <path d="M 60 50 L 76 58 L 82 48" stroke="#b91c1c" stroke-width="2.4" />
+      <!-- Tia va chạm giữa 2 VĐV -->
+      <path d="M 114 38 L 122 30 M 118 48 L 128 48 M 114 56 L 122 64" stroke="#f59e0b" stroke-width="2.4" />
+      <!-- VĐV Xanh bên phải đang phòng thủ phản công -->
+      <circle cx="176" cy="30" r="10" fill="#2563eb" fill-opacity="0.2" stroke="#1d4ed8" stroke-width="2.4" />
+      <path d="M 168 42 L 164 72 L 186 74 L 182 42 Z" fill="#2563eb" fill-opacity="0.18" stroke="#1d4ed8" stroke-width="2.4" />
+      <path d="M 182 74 L 190 110 M 168 72 L 146 110" stroke="#1d4ed8" stroke-width="3" />
+      <path d="M 168 50 L 148 54 L 142 44" stroke="#1d4ed8" stroke-width="2.4" />
+      <line x1="20" y1="114" x2="220" y2="114" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 5" />
+    </svg>
+
+    <!-- GÓC TRÊN PHẢI: ĐỒNG HỒ ĐIỀU HÀNH TRẬN ĐẤU -->
+    <svg class="tkd-sketch sketch-timer-tr" viewBox="0 0 160 160" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round">
+      <rect x="64" y="10" width="32" height="10" rx="4" />
+      <line x1="80" y1="20" x2="80" y2="30" />
+      <line x1="122" y1="38" x2="134" y2="26" stroke-width="3" />
+      <circle cx="80" cy="92" r="56" />
+      <circle cx="80" cy="92" r="45" stroke-dasharray="4 6" />
+      <line x1="80" y1="92" x2="80" y2="56" stroke-width="3" />
+      <line x1="80" y1="92" x2="108" y2="104" stroke-width="2.6" />
+      <circle cx="80" cy="92" r="4.5" fill="#1d4ed8" />
+    </svg>
+
+    <!-- GÓC DƯỚI TRÁI: THẢM THI ĐẤU BÁT GIÁC -->
+    <svg class="tkd-sketch sketch-mat-bl" viewBox="0 0 180 180" fill="none" stroke="#b91c1c" stroke-width="2">
+      <polygon points="54,10 126,10 170,54 170,126 126,170 54,170 10,126 10,54" />
+      <polygon points="64,30 116,30 150,64 150,116 116,150 64,150 30,116 30,64" stroke-dasharray="6 5" />
+      <line x1="74" y1="78" x2="74" y2="102" stroke-width="3" />
+      <line x1="106" y1="78" x2="106" y2="102" stroke-width="3" />
+    </svg>
+
+    <!-- GÓC DƯỚI PHẢI: SƠ ĐỒ NHÁNH ĐIỀU HÀNH (SCHEMA BRACKET) -->
+    <svg class="tkd-sketch sketch-bracket-br" viewBox="0 0 210 140" fill="none" stroke="#1e40af" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8" y="12" width="48" height="16" rx="4" />
+      <rect x="8" y="40" width="48" height="16" rx="4" />
+      <rect x="8" y="84" width="48" height="16" rx="4" />
+      <rect x="8" y="112" width="48" height="16" rx="4" />
+      <path d="M 56 20 H 78 V 48 H 56 M 78 34 H 98" />
+      <path d="M 56 92 H 78 V 120 H 56 M 78 106 H 98" />
+      <rect x="98" y="26" width="44" height="16" rx="4" />
+      <rect x="98" y="98" width="44" height="16" rx="4" />
+      <path d="M 142 34 H 164 V 106 H 142 M 164 70 H 180" />
+      <rect x="180" y="59" width="22" height="22" rx="5" />
+    </svg>
+  </div>
+
+  <!-- KHUNG ĐĂNG NHẬP CHÍNH -->
+  <div id="loginFrame" class="kyorugi-frame w-full max-w-[540px]">
+    <main class="kyorugi-card w-full">
+      <!-- CHẤM TRÒN TRẠNG THÁI KẾT NỐI (GÓC PHẢI TRÊN — XANH: KẾT NỐI | ĐỎ: MẤT KẾT NỐI) -->
+      <button id="syncStatusBtn" type="button" onclick="loadSchemaConfiguration(true)" title="Đang kiểm tra kết nối..." aria-label="Trạng thái kết nối Schema" class="status-dot-btn">
+        <span id="syncDot" class="w-[11px] h-[11px] rounded-full dot-loading animate-pulse block"></span>
+      </button>
+
+      <!-- HEADER PHỐI XANH - ĐỎ ĐỐI KHÁNG SẮC NÉT -->
+      <div class="kyorugi-header px-6 py-5 sm:py-6 text-center">
+        <div class="relative z-10 inline-flex items-center px-4 py-1 rounded-full bg-slate-950/55 border border-amber-300/80 text-amber-300 text-xs sm:text-[13px] font-black uppercase tracking-widest mb-2.5 shadow">
+          HỆ THỐNG ĐIỀU HÀNH SÂN ĐẤU
         </div>
-        <button id="refreshSchemaBtn" type="button" onclick="loadSchemaConfiguration(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-bold text-[11px] shrink-0 cursor-pointer">
-          🔄 Tải lại
-        </button>
+        <h1 class="relative z-10 text-2xl sm:text-[28px] font-black uppercase tracking-wide text-white drop-shadow leading-tight">
+          CỔNG ĐĂNG NHẬP THƯ KÝ
+        </h1>
       </div>
 
-      <!-- BƯỚC 1: CHỌN VAI TRÒ / SÂN -->
-      <div class="space-y-3">
-        <div>
-          <label for="roleSelect" class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
-            1. Chọn Tài Khoản Đăng Nhập
-          </label>
-          <select id="roleSelect" onchange="onRoleOrCourtChanged()" class="w-full bg-slate-800 border border-slate-600 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm font-black text-white focus:outline-none cursor-pointer">
-            <option value="Sân 1">📝 Thư ký Sân 1</option>
-            <option value="Sân 2">📝 Thư ký Sân 2</option>
-            <option value="Sân 3">📝 Thư ký Sân 3</option>
-            <option value="Sân 4">📝 Thư ký Sân 4</option>
-            <option value="Sân 5">📝 Thư ký Sân 5</option>
-            <option value="Sân 6">📝 Thư ký Sân 6</option>
-            <option value="admin">👑 Quản trị viên (Admin)</option>
-          </select>
+      <!-- BODY -->
+      <div class="kyorugi-body p-6 sm:p-7 space-y-4 sm:space-y-5">
+        <!-- BƯỚC 1: CHỌN VAI TRÒ / SÂN -->
+        <div class="space-y-3.5">
+          <div>
+            <label for="roleSelect" class="block text-xs sm:text-sm font-black uppercase tracking-wider text-white mb-2">
+              1. Chọn Tài Khoản Đăng Nhập
+            </label>
+            <select id="roleSelect" onchange="onRoleOrCourtChanged()" class="glass-field w-full rounded-xl px-4 py-3 text-base sm:text-[17px] font-black text-white focus:outline-none cursor-pointer">
+              <option value="Sân 1">📝 Thư ký Sân 1</option>
+              <option value="Sân 2">📝 Thư ký Sân 2</option>
+              <option value="Sân 3">📝 Thư ký Sân 3</option>
+              <option value="Sân 4">📝 Thư ký Sân 4</option>
+              <option value="Sân 5">📝 Thư ký Sân 5</option>
+              <option value="Sân 6">📝 Thư ký Sân 6</option>
+              <option value="admin">👑 Quản trị viên (Admin)</option>
+            </select>
+          </div>
+
+          <!-- CHỌN SÂN (HIỆN KHI ĐĂNG NHẬP BẰNG ADMIN) -->
+          <div id="adminCourtWrap" class="hidden">
+            <label for="adminCourtSelect" class="block text-xs sm:text-sm font-black uppercase tracking-wider text-white mb-2">
+              Chọn Sân Muốn Vào Điều Hành (Quyền Admin)
+            </label>
+            <select id="adminCourtSelect" onchange="onRoleOrCourtChanged()" class="glass-field w-full rounded-xl px-4 py-3 text-base sm:text-[17px] font-black text-amber-300 focus:outline-none cursor-pointer">
+              <option value="Sân 1">Sân 1</option>
+              <option value="Sân 2">Sân 2</option>
+              <option value="Sân 3">Sân 3</option>
+              <option value="Sân 4">Sân 4</option>
+              <option value="Sân 5">Sân 5</option>
+              <option value="Sân 6">Sân 6</option>
+            </select>
+          </div>
         </div>
 
-        <!-- CHỌN SÂN (HIỆN KHI ĐĂNG NHẬP BẰNG ADMIN) -->
-        <div id="adminCourtWrap" class="hidden">
-          <label for="adminCourtSelect" class="block text-[11px] font-black uppercase tracking-wider text-purple-300 mb-1.5">
-            Chọn Sân Muốn Vào Điều Hành (Quyền Admin)
-          </label>
-          <select id="adminCourtSelect" onchange="onRoleOrCourtChanged()" class="w-full bg-slate-800 border border-purple-500/60 focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm font-black text-amber-300 focus:outline-none cursor-pointer">
-            <option value="Sân 1">Sân 1</option>
-            <option value="Sân 2">Sân 2</option>
-            <option value="Sân 3">Sân 3</option>
-            <option value="Sân 4">Sân 4</option>
-            <option value="Sân 5">Sân 5</option>
-            <option value="Sân 6">Sân 6</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- THẺ HIỂN THỊ MÔN THI ĐẤU ĐƯỢC PHÁT HIỆN TỪ SCHEMA -->
-      <div id="courtPreviewCard" class="p-4 rounded-2xl bg-slate-950/90 border border-slate-700 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span id="previewCourtTitle" class="text-sm font-black uppercase text-amber-400">SÂN 1</span>
-          <span id="previewDisciplineBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-800 text-slate-300 border border-slate-600">
+        <!-- THẺ HIỂN THỊ SÂN & MÔN THI ĐẤU ĐƯỢC PHÁT HIỆN TỪ SCHEMA -->
+        <div id="courtPreviewCard" class="glass-panel px-4 py-3.5 rounded-2xl flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+          <span id="previewCourtTitle" class="text-base sm:text-lg font-black uppercase text-amber-300 tracking-wide whitespace-nowrap">SÂN 1 (SAN_1)</span>
+          <span id="previewDisciplineBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-black uppercase bg-slate-900/75 text-white border border-white/35 whitespace-nowrap shrink-0">
             Đang kiểm tra...
           </span>
         </div>
-        <div id="previewDetails" class="text-xs text-slate-300 leading-relaxed">
-          Đang đồng bộ danh sách nội dung trên sân...
+
+        <!-- BƯỚC 2: NHẬP MẬT KHẨU -->
+        <div>
+          <label for="pinInput" class="block text-xs sm:text-sm font-black uppercase tracking-wider text-white mb-2">
+            2. Nhập Mật Khẩu
+          </label>
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mật khẩu..."
+            class="glass-field w-full rounded-xl px-4 py-3.5 text-center text-xl sm:text-2xl font-black tracking-[0.25em] placeholder:tracking-wide placeholder:text-base sm:placeholder:text-lg text-amber-300 placeholder-white/80 focus:outline-none" />
         </div>
-        <div id="previewDbInfo" class="text-[11px] text-slate-500 font-semibold truncate">
-          Firebase: Đang kiểm tra...
+
+        <!-- THÔNG BÁO LỖI -->
+        <div id="errorBox" class="hidden px-4 py-3 rounded-xl bg-red-950/90 border border-red-400 text-white text-sm font-bold text-center shadow-lg"></div>
+
+        <!-- NÚT ĐĂNG NHẬP -->
+        <button id="loginSubmitBtn" type="button" onclick="handlePortalLogin()"
+          class="btn-login-kyorugi w-full py-3.5 sm:py-4 px-5 rounded-2xl font-black text-base sm:text-lg uppercase tracking-widest cursor-pointer">
+          ĐĂNG NHẬP
+        </button>
+
+        <!-- CHỮ KÝ -->
+        <div class="pt-2.5 border-t border-white/20 text-right">
+          <span class="text-xs sm:text-[13px] text-white font-semibold tracking-wide">Design by Nguyễn Minh Quân - 0937.707.001</span>
         </div>
       </div>
+    </main>
+  </div>
 
-      <!-- BƯỚC 2: NHẬP MÃ PIN -->
-      <div>
-        <label for="pinInput" class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
-          2. Nhập Mã PIN (Dùng chung mã PIN trên Schema tổng)
-        </label>
-        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN..."
-          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-center text-lg font-black tracking-[0.25em] text-amber-300 placeholder-slate-500 focus:outline-none" />
+  <!-- MODAL CHỌN KYORUGI - POOMSAE (HIỆN RÕ NÉT CHÍNH GIỮA, LÀM MỜ KHU VỰC ĐĂNG NHẬP BÊN DƯỚI) -->
+  <div id="dualChoicePanel" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 dual-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dualChoiceNote">
+    <div class="dual-modal-box w-full max-w-[680px] rounded-3xl p-5 sm:p-7 space-y-5">
+      <div id="dualChoiceNote" class="text-center space-y-1.5">
+        <div class="text-base sm:text-lg font-extrabold text-emerald-400 leading-snug">✅ Đăng nhập thành công!</div>
+        <div class="text-sm sm:text-base font-bold text-white leading-snug sm:whitespace-nowrap">Schema hiện đang trống — chọn Kyorugi hoặc Poomsae</div>
       </div>
 
-      <!-- THÔNG BÁO LỖI -->
-      <div id="errorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-red-950/90 border border-red-500/70 text-red-200 text-xs font-bold text-center"></div>
-
-      <!-- NÚT XÁC NHẬN VÀO SÂN -->
-      <button id="loginSubmitBtn" type="button" onclick="handlePortalLogin()"
-        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-sm uppercase tracking-wider shadow-xl transition-all cursor-pointer">
-        ✔ XÁC NHẬN &amp; MỞ BẢNG ĐIỂM
-      </button>
-
-      <!-- KHU VỰC CHỌN KYORUGI - POOMSAE (CHỈ HIỆN KHI SCHEMA TRỐNG, SAU KHI ĐÃ XÁC THỰC PIN ĐÚNG) -->
-      <div id="dualChoicePanel" class="hidden p-4 rounded-2xl bg-slate-950 border-2 border-amber-400/80 space-y-3 shadow-xl">
-        <div id="dualChoiceNote" class="text-xs font-bold text-amber-300 text-center">
-          ✅ Đăng nhập thành công! Schema hiện đang trống — chọn bảng điểm muốn mở:
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="space-y-3.5">
+        <!-- 2 NÚT CHỌN BẢNG ĐIỂM (CHIỀU CAO 96px) -->
+        <div class="grid grid-cols-2 gap-3.5">
           <button type="button" onclick="enterVerifiedBoard('sparring')"
-            class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-black text-sm uppercase tracking-wider shadow-lg transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-0.5">
-            <span>🥊 KYORUGI</span>
-            <span class="text-[10px] font-bold text-red-100 tracking-normal normal-case">Bảng điểm Đối kháng</span>
+            class="h-[88px] sm:h-[96px] px-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black uppercase tracking-wider shadow-lg border border-white/35 transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-1">
+            <span class="text-lg sm:text-xl leading-tight">KYORUGI</span>
+            <span class="text-xs sm:text-sm font-bold text-white/95 tracking-normal normal-case leading-tight">Bảng điểm Đối kháng</span>
           </button>
           <button type="button" onclick="enterVerifiedBoard('poomsae')"
-            class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm uppercase tracking-wider shadow-lg transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-0.5">
-            <span>🥋 POOMSAE</span>
-            <span class="text-[10px] font-bold text-sky-100 tracking-normal normal-case">Bảng điểm Quyền</span>
+            class="h-[88px] sm:h-[96px] px-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-black uppercase tracking-wider shadow-lg border border-white/35 transition-transform active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-1">
+            <span class="text-lg sm:text-xl leading-tight">POOMSAE</span>
+            <span class="text-xs sm:text-sm font-bold text-white/95 tracking-normal normal-case leading-tight">Bảng điểm Quyền</span>
           </button>
         </div>
-      </div>
 
-      <!-- LIÊN KẾT PHỤ TRỢ CHO TRỌNG TÀI (ĐỐI KHÁNG & QUYỀN THEO SÂN ĐANG CHỌN) -->
-      <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="openSparringJudgeForSelectedCourt()" class="text-red-400 hover:text-red-300 font-bold hover:underline cursor-pointer">
-            🥊 App Trọng tài Đối kháng
-          </button>
-          <button type="button" onclick="openPoomsaeJudgeForSelectedCourt()" class="text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer">
-            🥋 App Trọng tài Quyền
-          </button>
-        </div>
-        <div class="text-[11px] text-slate-500 font-semibold text-right">Design by Nguyễn Minh Quân - 0937.707.001</div>
+        <!-- NÚT THOÁT (BỀ NGANG BẰNG 2 NÚT TRÊN, NỀN XANH LÁ CÂY, CHIỀU CAO BẰNG 1/2 = 44px / 48px) -->
+        <button type="button" onclick="closeDualChoiceModal()"
+          class="w-full h-[44px] sm:h-[48px] px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:via-green-400 hover:to-emerald-500 text-white font-black text-base sm:text-lg uppercase tracking-widest shadow-lg border border-emerald-200/50 transition-transform active:scale-[0.98] cursor-pointer flex items-center justify-center">
+          THOÁT
+        </button>
       </div>
     </div>
-  </main>
+  </div>
 
   <script>
     const SCHEMA_DB_URL = "https://schema-kyorugi-poomsae-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -175,6 +741,22 @@
     let schemaCourtMeta = {};
     let schemaCategories = [];
     let verifiedContext = null;
+
+    function setConnectionStatusDot(status, tooltipText) {
+      const dot = document.getElementById('syncDot');
+      const btn = document.getElementById('syncStatusBtn');
+      if (!dot) return;
+      if (status === 'connected') {
+        dot.className = 'w-[11px] h-[11px] rounded-full dot-connected block';
+      } else if (status === 'disconnected') {
+        dot.className = 'w-[11px] h-[11px] rounded-full dot-disconnected block';
+      } else {
+        dot.className = 'w-[11px] h-[11px] rounded-full dot-loading animate-pulse block';
+      }
+      if (btn && tooltipText) {
+        btn.title = tooltipText;
+      }
+    }
 
     function getCourtNumber(courtName) {
       const m = String(courtName || '').match(/\d+/);
@@ -310,10 +892,40 @@
       };
     }
 
+    function openDualChoiceModal(courtName, isWholeSchemaEmpty) {
+      const dualPanel = document.getElementById('dualChoicePanel');
+      const dualNote = document.getElementById('dualChoiceNote');
+      const loginFrame = document.getElementById('loginFrame');
+      const line2Text = isWholeSchemaEmpty
+        ? 'Schema hiện đang trống — chọn Kyorugi hoặc Poomsae'
+        : `Chưa có dữ liệu trên Schema cho ${courtName} — chọn Kyorugi hoặc Poomsae`;
+
+      dualNote.innerHTML =
+        `<div class="text-base sm:text-lg font-extrabold text-emerald-400 leading-snug">✅ Đăng nhập thành công (${courtName})!</div>` +
+        `<div class="text-sm sm:text-base font-bold text-white leading-snug sm:whitespace-nowrap">${line2Text}</div>`;
+
+      if (loginFrame) loginFrame.classList.add('login-blurred');
+      dualPanel.classList.remove('hidden');
+    }
+
+    function closeDualChoiceModal() {
+      const dualPanel = document.getElementById('dualChoicePanel');
+      const loginFrame = document.getElementById('loginFrame');
+      if (dualPanel) dualPanel.classList.add('hidden');
+      if (loginFrame) loginFrame.classList.remove('login-blurred');
+      verifiedContext = null;
+      const pinEl = document.getElementById('pinInput');
+      if (pinEl) {
+        pinEl.focus();
+      }
+    }
+
     function renderCourtPreview() {
       const role = document.getElementById('roleSelect').value;
       document.getElementById('adminCourtWrap').classList.toggle('hidden', role !== 'admin');
       document.getElementById('dualChoicePanel').classList.add('hidden');
+      const loginFrame = document.getElementById('loginFrame');
+      if (loginFrame) loginFrame.classList.remove('login-blurred');
       document.getElementById('errorBox').classList.add('hidden');
       verifiedContext = null;
 
@@ -322,31 +934,22 @@
 
       document.getElementById('previewCourtTitle').textContent = `${courtName.toUpperCase()} (${info.courtKey})`;
       const badge = document.getElementById('previewDisciplineBadge');
-      const details = document.getElementById('previewDetails');
-      const dbInfo = document.getElementById('previewDbInfo');
       const submitBtn = document.getElementById('loginSubmitBtn');
 
       if (info.isEmpty || info.activeDiscipline === 'none') {
         badge.textContent = 'SCHEMA TRỐNG';
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-800 text-amber-300 border border-amber-400/50';
-        details.innerHTML = info.isWholeSchemaEmpty
-          ? `Schema tổng hiện đang <b>trống</b>. Sau khi đăng nhập sẽ hiện 2 lựa chọn: <strong class="text-red-300">Kyorugi</strong> (Đối kháng) hoặc <strong class="text-sky-300">Poomsae</strong> (Quyền).`
-          : `Schema chưa có lịch thi đấu cho <b>${courtName}</b>. Sau khi đăng nhập sẽ hiện 2 lựa chọn: <strong class="text-red-300">Kyorugi</strong> hoặc <strong class="text-sky-300">Poomsae</strong>.`;
-        submitBtn.textContent = `✔ ĐĂNG NHẬP (${courtName.toUpperCase()})`;
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-black uppercase bg-slate-900/80 text-amber-300 border border-amber-300/80 whitespace-nowrap shrink-0';
       } else if (info.activeDiscipline === 'sparring' || (info.activeDiscipline === 'both' && info.recommendedDiscipline === 'sparring')) {
-        badge.textContent = '🥊 KYORUGI (ĐỐI KHÁNG)';
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-red-600/25 text-red-300 border border-red-500/60';
-        details.innerHTML = `Schema đang đẩy <strong class="text-red-300">${info.sparringCategories} nội dung Đối kháng</strong> (${info.sparringRemaining} trận chờ) xuống ${courtName}. Sau khi đăng nhập sẽ tự mở thẳng <b>Bảng điểm Đối kháng</b>.`;
-        submitBtn.textContent = `🥊 ĐĂNG NHẬP & MỞ KYORUGI (${courtName.toUpperCase()})`;
+        badge.textContent = 'KYORUGI (ĐỐI KHÁNG)';
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-black uppercase bg-red-600/90 text-white border border-red-300/60 shadow-sm whitespace-nowrap shrink-0';
       } else {
-        badge.textContent = '🥋 POOMSAE (QUYỀN)';
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-sky-600/25 text-sky-300 border border-sky-400/60';
-        details.innerHTML = `Schema đang đẩy <strong class="text-sky-300">${info.poomsaeCategories} nội dung Quyền</strong> (${info.poomsaeRemaining} lượt chờ) xuống ${courtName}. Sau khi đăng nhập sẽ tự mở thẳng <b>Bảng điểm Quyền</b>.`;
-        submitBtn.textContent = `🥋 ĐĂNG NHẬP & MỞ POOMSAE (${courtName.toUpperCase()})`;
+        badge.textContent = 'POOMSAE (QUYỀN)';
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-black uppercase bg-blue-600/90 text-white border border-sky-300/60 shadow-sm whitespace-nowrap shrink-0';
       }
 
-      const hostName = info.dbUrl.replace(/^https?:\/\//, '').split('.')[0] || info.dbUrl;
-      dbInfo.textContent = `Firebase sân: ${hostName} • Nhánh cô lập: courts/${info.courtKey}/`;
+      if (!submitBtn.disabled) {
+        submitBtn.textContent = 'ĐĂNG NHẬP';
+      }
     }
 
     function onRoleOrCourtChanged() {
@@ -354,18 +957,23 @@
     }
 
     async function loadSchemaConfiguration(showFeedback = false) {
-      const dot = document.getElementById('syncDot');
-      const txt = document.getElementById('syncText');
-      dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
-      txt.textContent = 'Đang đồng bộ cấu hình từ Schema tổng...';
+      if (!navigator.onLine) {
+        setConnectionStatusDot('disconnected', 'Mất kết nối mạng (Nhấn để thử lại)');
+        renderCourtPreview();
+        return false;
+      }
+
+      if (showFeedback) {
+        setConnectionStatusDot('loading', 'Đang đồng bộ kết nối Schema...');
+      }
 
       try {
         const [pins, pinVers, sbLinks, cMeta, catsRaw] = await Promise.all([
-          fetchSchemaRest('viho_tournament_v1/pins').catch(() => null),
-          fetchSchemaRest('viho_tournament_v1/pinVersions').catch(() => null),
-          fetchSchemaRest('viho_tournament_v1/scoreboardLinks').catch(() => null),
-          fetchSchemaRest('viho_tournament_v1/courtMeta').catch(() => null),
-          fetchSchemaRest('viho_tournament_v1/categories').catch(() => null)
+          fetchSchemaRest('viho_tournament_v1/pins'),
+          fetchSchemaRest('viho_tournament_v1/pinVersions'),
+          fetchSchemaRest('viho_tournament_v1/scoreboardLinks'),
+          fetchSchemaRest('viho_tournament_v1/courtMeta'),
+          fetchSchemaRest('viho_tournament_v1/categories')
         ]);
 
         if (pins) schemaPins = { ...schemaPins, ...pins };
@@ -376,14 +984,14 @@
           ? (Array.isArray(catsRaw) ? catsRaw.filter(Boolean) : Object.values(catsRaw).filter(Boolean))
           : [];
 
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-        txt.textContent = showFeedback ? '✅ Đã cập nhật dữ liệu mới nhất từ Schema!' : 'Đã kết nối Schema tổng (Sẵn sàng)';
+        setConnectionStatusDot('connected', 'Đã kết nối Schema tổng (Nhấn để đồng bộ lại)');
+        renderCourtPreview();
+        return true;
       } catch (e) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400 shrink-0';
-        txt.textContent = 'Không kết nối được Schema (dùng cấu hình mặc định)';
+        setConnectionStatusDot('disconnected', 'Mất kết nối Schema tổng (Nhấn để thử lại)');
+        renderCourtPreview();
+        return false;
       }
-
-      renderCourtPreview();
     }
 
     function showError(msg) {
@@ -420,18 +1028,16 @@
       const enteredPin = document.getElementById('pinInput').value.trim();
 
       if (!enteredPin) {
-        showError('Vui lòng nhập mã PIN để xác nhận!');
+        showError('Vui lòng nhập mật khẩu để xác nhận!');
         document.getElementById('pinInput').focus();
         return;
       }
 
       const btn = document.getElementById('loginSubmitBtn');
-      const prevText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = '⏳ ĐANG XÁC THỰC VỚI SCHEMA...';
+      btn.textContent = 'ĐANG XÁC THỰC...';
 
       try {
-        // Luôn lấy mã PIN và trạng thái sân mới nhất ngay thời điểm xác nhận
         await loadSchemaConfiguration(false);
 
         const expectedPin = String(schemaPins[role] ?? '');
@@ -439,7 +1045,7 @@
         const isValid = (enteredPin === expectedPin) || (role !== 'admin' && enteredPin === adminPin);
 
         if (!isValid) {
-          showError(`❌ Mã PIN không chính xác cho quyền "${role}"!`);
+          showError(`❌ Mật khẩu không chính xác cho quyền "${role}"!`);
           document.getElementById('pinInput').select();
           return;
         }
@@ -457,42 +1063,42 @@
           return;
         }
 
-        // Schema đang trống -> hiện 2 lựa chọn Kyorugi - Poomsae để Thư ký tự chọn bảng điểm
-        const dualPanel = document.getElementById('dualChoicePanel');
-        const dualNote = document.getElementById('dualChoiceNote');
-        dualNote.textContent = info.isWholeSchemaEmpty
-          ? `✅ Đăng nhập thành công (${courtName})! Schema hiện đang trống — chọn Kyorugi hoặc Poomsae:`
-          : `✅ Đăng nhập thành công (${courtName})! Chưa có dữ liệu trên Schema cho ${courtName} — chọn Kyorugi hoặc Poomsae:`;
-        dualPanel.classList.remove('hidden');
+        // Schema đang trống -> hiện modal chọn Kyorugi - Poomsae chính giữa, làm mờ khung đăng nhập bên dưới
+        openDualChoiceModal(courtName, info.isWholeSchemaEmpty);
       } finally {
         btn.disabled = false;
-        if (!verifiedContext) btn.textContent = prevText;
+        btn.textContent = 'ĐĂNG NHẬP';
       }
-    }
-
-    function openSparringJudgeForSelectedCourt() {
-      const courtName = getSelectedCourtName();
-      const info = deriveCourtInfo(courtName);
-      const qs = new URLSearchParams({
-        court: info.courtKey,
-        db: info.dbUrl
-      });
-      window.open(`trongtai_dk.html?${qs.toString()}`, '_blank');
-    }
-
-    function openPoomsaeJudgeForSelectedCourt() {
-      const courtName = getSelectedCourtName();
-      const info = deriveCourtInfo(courtName);
-      const qs = new URLSearchParams({
-        court: info.courtKey,
-        db: info.dbUrl
-      });
-      window.open(`trongtai.html?${qs.toString()}`, '_blank');
     }
 
     document.getElementById('pinInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') handlePortalLogin();
     });
+
+    window.addEventListener('offline', () => {
+      setConnectionStatusDot('disconnected', 'Mất kết nối mạng (Nhấn để thử lại)');
+    });
+    window.addEventListener('online', () => {
+      loadSchemaConfiguration(true);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const dualPanel = document.getElementById('dualChoicePanel');
+        if (dualPanel && !dualPanel.classList.contains('hidden')) {
+          closeDualChoiceModal();
+        }
+      }
+    });
+
+    // Kiểm tra trạng thái kết nối định kỳ nhẹ nhàng (REST API, 0 tốn slot WebSocket)
+    setInterval(() => {
+      const dualPanel = document.getElementById('dualChoicePanel');
+      const modalOpen = dualPanel && !dualPanel.classList.contains('hidden');
+      if (!document.hidden && !modalOpen) {
+        loadSchemaConfiguration(false);
+      }
+    }, 30000);
 
     loadSchemaConfiguration(false);
   </script>
