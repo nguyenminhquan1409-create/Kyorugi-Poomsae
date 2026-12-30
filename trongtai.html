@@ -1058,6 +1058,8 @@
     const judgeStatusRef = poomsaeRoot.child('judge_status');
     const judgeNamesRef = poomsaeRoot.child('judge_names');
     const judgePwRef = poomsaeRoot.child('judge_password');
+    const judgePwsRef = poomsaeRoot.child('judge_passwords');
+    const judgeKickRef = poomsaeRoot.child('judge_kick');
 
     (function initJudgeCourtUI() {
       document.title = `TRỌNG TÀI QUYỀN (${COURT_LABEL.toUpperCase()}) - FOX-TAEKWONDO`;
@@ -1066,11 +1068,18 @@
       const brandPill = document.querySelector('.tb-brand-pill');
       if (brandPill) brandPill.textContent = `FOX • ${COURT_LABEL.toUpperCase()}`;
     })();
-    const urlAutoPw = (urlParams.get('pw') || '').trim();
+    let effectiveAutoPw = (urlParams.get('pw') || '').trim();
     const urlAutoName = (urlParams.get('name') || '').trim();
 
     const JUDGE_NAME_STORAGE_KEY = 'fox_tkd_poomsae_judge_name_v1';
     let myJudgeId = '';
+    let mySessionToken = '';
+    let myJoinedAt = 0;
+    let myJoinedPw = '';
+    let latestCommonPw = '';
+    let latestIndividualPws = {};
+    let myKickRef = null;
+    let isKickingOut = false;
     let myJudgeName = urlAutoName || '';
     if (!myJudgeName) {
       try { myJudgeName = (localStorage.getItem(JUDGE_NAME_STORAGE_KEY) || '').trim(); } catch (e) {}
@@ -1548,8 +1557,70 @@
       }
     });
 
+    function getEffectiveJudgePassword(id) {
+      const indiv = String((latestIndividualPws && latestIndividualPws[id]) || '').trim();
+      if (indiv) return indiv;
+      return String(latestCommonPw || '').trim();
+    }
+
+    function forceKickOutToSetup(reasonMsg) {
+      if (!myJudgeId || isKickingOut) return;
+      isKickingOut = true;
+      const kickedId = myJudgeId;
+      myJudgeId = '';
+      mySessionToken = '';
+      myJoinedAt = 0;
+      effectiveAutoPw = ''; // Không tự đăng nhập lại bằng MK cũ trong link QR
+
+      if (mySubRef) { mySubRef.off(); mySubRef = null; }
+      if (myKickRef) { myKickRef.off(); myKickRef = null; }
+      if (localTimerHandle) { clearInterval(localTimerHandle); localTimerHandle = null; }
+      try { judgeStatusRef.child(kickedId).onDisconnect().cancel(); } catch (e) {}
+      try { judgeNamesRef.child(kickedId).onDisconnect().cancel(); } catch (e) {}
+
+      closeConfirmModal();
+      isSubmitted = false;
+      updateSubmittedOverlay();
+      document.getElementById('padScreen').style.display = 'none';
+      document.getElementById('setupScreen').style.display = 'flex';
+      renderSetupButtons();
+      vibrateTap([80, 50, 80]);
+
+      setTimeout(() => {
+        isKickingOut = false;
+        alert(reasonMsg || `Quyền chấm điểm vị trí ${kickedId} đã bị thu hồi. Vui lòng chọn lại vị trí hoặc đăng nhập lại!`);
+      }, 60);
+    }
+
+    function checkMyPasswordStillValid() {
+      if (!myJudgeId || isKickingOut) return;
+      const curReqPw = getEffectiveJudgePassword(myJudgeId);
+      if (curReqPw !== myJoinedPw) {
+        const kickedId = myJudgeId;
+        if (onlineJudges[kickedId] === mySessionToken) {
+          judgeStatusRef.child(kickedId).remove().catch(() => {});
+          judgeNamesRef.child(kickedId).remove().catch(() => {});
+        }
+        forceKickOutToSetup(`Mật khẩu của vị trí ${kickedId} đã được Thư ký thay đổi. Vui lòng nhập mật khẩu mới để vào lại!`);
+      }
+    }
+
+    judgePwRef.on('value', (snap) => {
+      latestCommonPw = String(snap.val() || '').trim();
+      checkMyPasswordStillValid();
+    });
+
+    judgePwsRef.on('value', (snap) => {
+      latestIndividualPws = snap.val() || {};
+      checkMyPasswordStillValid();
+    });
+
     judgeStatusRef.on('value', (snap) => {
       onlineJudges = snap.val() || {};
+      if (myJudgeId && mySessionToken && onlineJudges[myJudgeId] !== mySessionToken) {
+        forceKickOutToSetup(`Thư ký đã thu hồi quyền kiểm soát vị trí ${myJudgeId}. Vui lòng chọn lại vị trí!`);
+        return;
+      }
       renderSetupButtons();
     });
 
@@ -1629,12 +1700,21 @@
       myJudgeName = enteredName;
       try { localStorage.setItem(JUDGE_NAME_STORAGE_KEY, myJudgeName); } catch (e) {}
 
-      judgePwRef.once('value').then(snap => {
-        const correctPw = String(snap.val() || '').trim();
+      Promise.all([
+        judgePwRef.once('value'),
+        judgePwsRef.child(id).once('value')
+      ]).then(([commonSnap, indivSnap]) => {
+        const commonPw = String(commonSnap.val() || '').trim();
+        const indivPw = String(indivSnap.val() || '').trim();
+        latestCommonPw = commonPw;
+        if (indivPw) latestIndividualPws[id] = indivPw;
+        else delete latestIndividualPws[id];
+
+        const correctPw = indivPw || commonPw;
         if (correctPw) {
-          let entered = urlAutoPw;
+          let entered = effectiveAutoPw;
           if (!entered || entered !== correctPw) {
-            entered = prompt(`Nhập mật khẩu cho ${id}:`);
+            entered = prompt(indivPw ? `Nhập mật khẩu riêng cho ${id}:` : `Nhập mật khẩu cho ${id}:`);
             if (entered === null) return;
           }
           if (entered.trim() !== correctPw) {
@@ -1642,8 +1722,9 @@
             return;
           }
         }
+        const sessionToken = 'j_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         judgeStatusRef.child(id).transaction(cur => {
-          if (cur === null) return true;
+          if (cur === null) return sessionToken;
           return;
         }, (err, committed) => {
           if (!committed) {
@@ -1651,9 +1732,28 @@
             return;
           }
           myJudgeId = id;
+          mySessionToken = sessionToken;
+          myJoinedAt = Date.now();
+          myJoinedPw = correctPw;
+          isKickingOut = false;
+
           judgeStatusRef.child(id).onDisconnect().remove();
           judgeNamesRef.child(id).set(myJudgeName).catch(() => {});
           judgeNamesRef.child(id).onDisconnect().remove();
+
+          if (myKickRef) myKickRef.off();
+          myKickRef = judgeKickRef.child(id);
+          myKickRef.on('value', (kSnap) => {
+            const kVal = kSnap.val();
+            if (!myJudgeId || !kVal || !kVal.ts) return;
+            if (Number(kVal.ts) >= myJoinedAt - 300) {
+              const reasonTxt = (kVal.reason === 'pw_changed' || kVal.reason === 'common_pw_changed')
+                ? `Mật khẩu của vị trí ${id} đã được Thư ký thay đổi. Vui lòng nhập mật khẩu mới để vào lại!`
+                : `Thư ký đã thu hồi quyền kiểm soát vị trí ${id}. Vui lòng chọn lại vị trí!`;
+              forceKickOutToSetup(reasonTxt);
+            }
+          });
+
           document.getElementById('setupScreen').style.display = 'none';
           document.getElementById('padScreen').style.display = 'flex';
           fitPadCanvasToViewport();
@@ -1668,9 +1768,14 @@
     }
 
     function exitJudgeRole() {
+      isKickingOut = true;
       if (myJudgeId) {
-        judgeStatusRef.child(myJudgeId).remove().catch(() => {});
-        judgeNamesRef.child(myJudgeId).remove().catch(() => {});
+        const leavingId = myJudgeId;
+        myJudgeId = '';
+        mySessionToken = '';
+        if (myKickRef) { myKickRef.off(); myKickRef = null; }
+        judgeStatusRef.child(leavingId).remove().catch(() => {});
+        judgeNamesRef.child(leavingId).remove().catch(() => {});
       }
       location.reload();
     }

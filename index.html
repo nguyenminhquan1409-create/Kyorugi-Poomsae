@@ -846,49 +846,40 @@
         };
       }
 
-      // Khi sân CÓ dữ liệu thật trên Schema: dùng courtMeta (nếu đã đồng bộ) hoặc tự tính từ realCatsOnCourt
+      // Tính trực tiếp từ danh sách nội dung thực tế trên sân (luôn chính xác theo Schema), dùng courtMeta để bổ sung gợi ý khi sân có cả 2 môn
       const meta = schemaCourtMeta && schemaCourtMeta[cKey];
-      if (meta && (meta.hasSparring || meta.hasPoomsae)) {
-        return {
-          courtKey: cKey,
-          courtName: courtName,
-          dbUrl: cleanDbUrl(meta.dbUrl || '') || dbUrl,
-          isEmpty: false,
-          isWholeSchemaEmpty: false,
-          activeDiscipline: meta.activeDiscipline || 'sparring',
-          recommendedDiscipline: meta.recommendedDiscipline || 'sparring',
-          hasSparring: !!meta.hasSparring,
-          hasPoomsae: !!meta.hasPoomsae,
-          sparringCategories: Number(meta.sparringCategories) || 0,
-          poomsaeCategories: Number(meta.poomsaeCategories) || 0,
-          sparringRemaining: Number(meta.sparringRemaining) || 0,
-          poomsaeRemaining: Number(meta.poomsaeRemaining) || 0
-        };
-      }
-
       const spCats = realCatsOnCourt.filter(c => (c.discipline || 'sparring') !== 'poomsae');
       const pmCats = realCatsOnCourt.filter(c => c.discipline === 'poomsae');
       const hasSp = spCats.length > 0;
       const hasPm = pmCats.length > 0;
       let activeDisc = 'sparring';
-      if (hasSp && !hasPm) activeDisc = 'sparring';
-      else if (!hasSp && hasPm) activeDisc = 'poomsae';
-      else if (hasSp && hasPm) activeDisc = 'both';
+      let recDisc = 'sparring';
+
+      if (hasSp && !hasPm) {
+        activeDisc = 'sparring';
+        recDisc = 'sparring';
+      } else if (!hasSp && hasPm) {
+        activeDisc = 'poomsae';
+        recDisc = 'poomsae';
+      } else if (hasSp && hasPm) {
+        activeDisc = 'both';
+        recDisc = (meta && meta.recommendedDiscipline === 'poomsae') ? 'poomsae' : 'sparring';
+      }
 
       return {
         courtKey: cKey,
         courtName: courtName,
-        dbUrl: dbUrl,
+        dbUrl: cleanDbUrl((meta && meta.dbUrl) || '') || dbUrl,
         isEmpty: false,
         isWholeSchemaEmpty: false,
         activeDiscipline: activeDisc,
-        recommendedDiscipline: hasPm && !hasSp ? 'poomsae' : 'sparring',
+        recommendedDiscipline: recDisc,
         hasSparring: hasSp,
         hasPoomsae: hasPm,
         sparringCategories: spCats.length,
         poomsaeCategories: pmCats.length,
-        sparringRemaining: spCats.length,
-        poomsaeRemaining: pmCats.length
+        sparringRemaining: (meta && meta.sparringRemaining != null) ? Number(meta.sparringRemaining) : spCats.length,
+        poomsaeRemaining: (meta && meta.poomsaeRemaining != null) ? Number(meta.poomsaeRemaining) : pmCats.length
       };
     }
 
@@ -920,7 +911,40 @@
       }
     }
 
+    function getCourtDisciplineSuffix(courtName) {
+      const info = deriveCourtInfo(courtName);
+      if (info.isEmpty || info.activeDiscipline === 'none') return '';
+      if (info.activeDiscipline === 'poomsae') return ' (Poomsae)';
+      if (info.activeDiscipline === 'sparring') return ' (Kyorugi)';
+      if (info.activeDiscipline === 'both') {
+        return info.recommendedDiscipline === 'poomsae'
+          ? ' (Poomsae & Kyorugi)'
+          : ' (Kyorugi & Poomsae)';
+      }
+      return '';
+    }
+
+    function updateCourtSelectLabels() {
+      const roleSel = document.getElementById('roleSelect');
+      if (roleSel) {
+        Array.from(roleSel.options).forEach(opt => {
+          if (opt.value && opt.value.startsWith('Sân ')) {
+            opt.textContent = `📝 Thư ký ${opt.value}${getCourtDisciplineSuffix(opt.value)}`;
+          }
+        });
+      }
+      const adminSel = document.getElementById('adminCourtSelect');
+      if (adminSel) {
+        Array.from(adminSel.options).forEach(opt => {
+          if (opt.value && opt.value.startsWith('Sân ')) {
+            opt.textContent = `${opt.value}${getCourtDisciplineSuffix(opt.value)}`;
+          }
+        });
+      }
+    }
+
     function renderCourtPreview() {
+      updateCourtSelectLabels();
       const role = document.getElementById('roleSelect').value;
       document.getElementById('adminCourtWrap').classList.toggle('hidden', role !== 'admin');
       document.getElementById('dualChoicePanel').classList.add('hidden');
