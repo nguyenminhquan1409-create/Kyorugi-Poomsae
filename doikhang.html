@@ -949,6 +949,51 @@
         .report-quick-field input:focus {
             border-color: var(--gold);
         }
+        .report-officials-fields {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0.55vw;
+            width: 100%;
+            margin-top: 0.45vh;
+        }
+        .rpt-officials-box {
+            border: 1.5px solid #333333;
+            border-radius: 5px;
+            padding: 6px 10px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            font-size: 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .rpt-officials-title {
+            font-size: 11.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #000000;
+            margin-bottom: 5px;
+            border-bottom: 1px dashed #999999;
+            padding-bottom: 3px;
+        }
+        .rpt-officials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 4px 10px;
+        }
+        .rpt-officials-subgrid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px 10px;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px dotted #bbbbbb;
+        }
+        .rpt-sig-name {
+            margin-top: 5px;
+            font-size: 12px;
+            font-weight: 900;
+            color: #000000;
+        }
 
         /* TỜ BIÊN BẢN CHUẨN A4 */
         #match-report-sheet {
@@ -1631,6 +1676,28 @@
                     <input type="text" id="rpt-in-court" placeholder="VD: Sân 1" oninput="renderMatchReportSheet()">
                 </div>
             </div>
+            <div class="report-officials-fields">
+                <div class="report-quick-field">
+                    <label for="rpt-in-r1">Trọng tài R1:</label>
+                    <input type="text" id="rpt-in-r1" placeholder="Họ tên R1..." oninput="onDkOfficialsInputChange()">
+                </div>
+                <div class="report-quick-field">
+                    <label for="rpt-in-r2">Trọng tài R2:</label>
+                    <input type="text" id="rpt-in-r2" placeholder="Họ tên R2..." oninput="onDkOfficialsInputChange()">
+                </div>
+                <div class="report-quick-field">
+                    <label for="rpt-in-r3">Trọng tài R3:</label>
+                    <input type="text" id="rpt-in-r3" placeholder="Họ tên R3..." oninput="onDkOfficialsInputChange()">
+                </div>
+                <div class="report-quick-field">
+                    <label for="rpt-in-chief">Trọng tài chính:</label>
+                    <input type="text" id="rpt-in-chief" placeholder="Tên Trọng tài chính..." oninput="onDkOfficialsInputChange()">
+                </div>
+                <div class="report-quick-field">
+                    <label for="rpt-in-secretary">Thư ký bàn:</label>
+                    <input type="text" id="rpt-in-secretary" placeholder="Tên Thư ký bàn..." oninput="onDkOfficialsInputChange()">
+                </div>
+            </div>
         </div>
         <div id="match-report-sheet"></div>
     </div>
@@ -1975,9 +2042,30 @@
         const matchRef = sparringRootRef.child('match');
         const hitsRef = sparringRootRef.child('hits');
         const refStatusRef = sparringRootRef.child('referee_status');
+        const refNamesRef = sparringRootRef.child('referee_names');
+        const courtOfficialsRef = sparringRootRef.child('court_officials');
         const refPwRef = sparringRootRef.child('referee_passwords');
         const schemaQueueRef = sparringRootRef.child('schema_queue');
         const schemaReportsRef = sparringRootRef.child('schema_reports');
+        const schemaMetaRef = sparringRootRef.child('schema_meta');
+
+        const DK_OFFICIALS_STORAGE_KEY = `fox_tkd_dk_officials_${COURT_KEY}`;
+        const DK_SCHEMA_TITLE_TS_KEY = `fox_tkd_dk_schema_title_ts_${COURT_KEY}`;
+        let dkRefNames = { R1: '', R2: '', R3: '' };
+        let dkCourtOfficials = { chiefReferee: '', secretary: '' };
+        let lastAppliedSchemaTitleTs = 0;
+        try {
+            const savedOff = localStorage.getItem(DK_OFFICIALS_STORAGE_KEY);
+            if (savedOff) {
+                const p = JSON.parse(savedOff) || {};
+                dkCourtOfficials.chiefReferee = p.chiefReferee || '';
+                dkCourtOfficials.secretary = p.secretary || '';
+                if (p.R1) dkRefNames.R1 = p.R1;
+                if (p.R2) dkRefNames.R2 = p.R2;
+                if (p.R3) dkRefNames.R3 = p.R3;
+            }
+            lastAppliedSchemaTitleTs = Number(localStorage.getItem(DK_SCHEMA_TITLE_TS_KEY) || 0);
+        } catch (e) {}
 
         const _isForcedTvView = (urlParams.get('view') === 'tv');
         let _cachedIsTvRole = _isForcedTvView || (sessionStorage.getItem('view_role') === 'tivi');
@@ -3642,6 +3730,10 @@
             if (uiDom.topTitleDisp.textContent !== tTitleStr) {
                 uiDom.topTitleDisp.textContent = tTitleStr;
                 fitTvTitleSize();
+            }
+            const topTitleInp = document.getElementById('in-top-title');
+            if (topTitleInp && document.activeElement !== topTitleInp && topTitleInp.value !== tTitleStr) {
+                topTitleInp.value = tTitleStr;
             }
 
             const contentEl = uiDom.contentEl;
@@ -5862,7 +5954,9 @@
 
         function updateRefPassword(id) { refPwRef.child(id).set(document.getElementById('pw-' + id).value); }
         function updateTopTitle() {
-            const val = document.getElementById('in-top-title').value;
+            const val = (document.getElementById('in-top-title').value || '').trim() || 'BẢNG ĐIỂM FOX-TAEKWONDO';
+            lastAppliedSchemaTitleTs = Date.now();
+            try { localStorage.setItem(DK_SCHEMA_TITLE_TS_KEY, String(lastAppliedSchemaTitleTs)); } catch (e) {}
             applyScoreDeltaImmediate({ topTitle: val });
         }
         function toggleOneRef() {
@@ -6817,6 +6911,11 @@
             renderMatchList();
 
             if (schemaMatches.length > 0) {
+                const firstSchemaTournament = (schemaMatches.find(m => m.tournamentName && m.tournamentName.trim()) || {}).tournamentName || '';
+                const curT = String(currentData.topTitle || '').trim();
+                if (firstSchemaTournament && (!curT || curT === 'BẢNG ĐIỂM FOX-TAEKWONDO')) {
+                    applyScoreDeltaImmediate({ topTitle: firstSchemaTournament });
+                }
                 const matchOnScreen = schemaMatches.find(m => normalizeMatchCode(m.matchNum) === normalizeMatchCode(currentData.matchNum));
                 if (matchOnScreen) {
                     const isFreshMatch = !currentData.run && !currentData.matchFinished && (currentData.rS || 0) === 0 && (currentData.bS || 0) === 0 && (currentData.rW || 0) === 0 && (currentData.bW || 0) === 0;
@@ -7178,11 +7277,27 @@
             const pad2 = n => String(n).padStart(2, '0');
             const printedAt = `${pad2(now.getHours())}:${pad2(now.getMinutes())} - ${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
 
+            const inR1 = document.getElementById('rpt-in-r1');
+            const inR2 = document.getElementById('rpt-in-r2');
+            const inR3 = document.getElementById('rpt-in-r3');
+            const inChief = document.getElementById('rpt-in-chief');
+            const inSec = document.getElementById('rpt-in-secretary');
+
+            const officials = {
+                chiefReferee: ((inChief && inChief.value.trim()) || dkCourtOfficials.chiefReferee || '').trim(),
+                secretary: ((inSec && inSec.value.trim()) || dkCourtOfficials.secretary || '').trim(),
+                referees: {
+                    R1: ((inR1 && inR1.value.trim()) || dkRefNames.R1 || '').trim(),
+                    R2: ((inR2 && inR2.value.trim()) || dkRefNames.R2 || '').trim(),
+                    R3: ((inR3 && inR3.value.trim()) || dkRefNames.R3 || '').trim()
+                }
+            };
+
             return {
                 tournament: currentData.topTitle || 'BẢNG ĐIỂM FOX-TAEKWONDO',
                 matchNum: currentData.matchNum || 1,
                 content: (currentData.matchContent || '').trim(),
-                court: courtInput ? courtInput.value.trim() : '',
+                court: (courtInput && courtInput.value.trim()) ? courtInput.value.trim() : COURT_LABEL,
                 printedAt: printedAt,
                 rName: rParsed.name || 'HONG',
                 rUnit: rParsed.unit || '',
@@ -7193,6 +7308,7 @@
                 matchFinished: !!currentData.matchFinished || !!finalWinnerSide,
                 finalWinnerSide: finalWinnerSide,
                 winReason: currentData.winReason || '',
+                officials: officials,
                 rounds: rounds
             };
         }
@@ -7434,6 +7550,19 @@
                 ${winnerBannerHTML}
                 ${summaryTableHTML}
 
+                <div class="rpt-officials-box">
+                    <div class="rpt-officials-title">TỔ TRỌNG TÀI ĐIỀU HÀNH TRẬN ĐẤU</div>
+                    <div class="rpt-officials-grid">
+                        <div><b>R1:</b> ${d.officials && d.officials.referees && d.officials.referees.R1 ? escapeReportHtml(d.officials.referees.R1) : '..............................'}</div>
+                        <div><b>R2:</b> ${d.officials && d.officials.referees && d.officials.referees.R2 ? escapeReportHtml(d.officials.referees.R2) : '..............................'}</div>
+                        <div><b>R3:</b> ${d.officials && d.officials.referees && d.officials.referees.R3 ? escapeReportHtml(d.officials.referees.R3) : '..............................'}</div>
+                    </div>
+                    <div class="rpt-officials-subgrid">
+                        <div><b>Trọng tài chính:</b> ${d.officials && d.officials.chiefReferee ? escapeReportHtml(d.officials.chiefReferee) : '........................................'}</div>
+                        <div><b>Thư ký bàn:</b> ${d.officials && d.officials.secretary ? escapeReportHtml(d.officials.secretary) : '........................................'}</div>
+                    </div>
+                </div>
+
                 <div class="rpt-section-title">
                     <span>II. THỐNG KÊ CHI TIẾT TỪNG HIỆP ĐẤU</span>
                     <span style="font-size:11px; font-weight:700;">Ghi nhận theo thời gian thực (Điểm &amp; Lỗi)</span>
@@ -7446,11 +7575,13 @@
                         <div class="rpt-sig-title">TRỌNG TÀI CHÍNH</div>
                         <div class="rpt-sig-sub">(Ký và ghi rõ họ tên)</div>
                         <div class="rpt-sig-line"></div>
+                        ${d.officials && d.officials.chiefReferee ? `<div class="rpt-sig-name">${escapeReportHtml(d.officials.chiefReferee)}</div>` : ''}
                     </div>
                     <div class="rpt-sig-col">
                         <div class="rpt-sig-title">THƯ KÝ BÀN</div>
                         <div class="rpt-sig-sub">(Ký và ghi rõ họ tên)</div>
                         <div class="rpt-sig-line"></div>
+                        ${d.officials && d.officials.secretary ? `<div class="rpt-sig-name">${escapeReportHtml(d.officials.secretary)}</div>` : ''}
                     </div>
                     <div class="rpt-sig-col">
                         <div class="rpt-sig-title">TỔNG TRỌNG TÀI / BTC</div>
@@ -7473,6 +7604,95 @@
             renderMatchReportSheet();
         }
 
+        function syncDkOfficialsInputsFromState() {
+            const setVal = (id, v) => {
+                const el = document.getElementById(id);
+                if (el && document.activeElement !== el) el.value = v || '';
+            };
+            setVal('rpt-in-r1', dkRefNames.R1);
+            setVal('rpt-in-r2', dkRefNames.R2);
+            setVal('rpt-in-r3', dkRefNames.R3);
+            setVal('rpt-in-chief', dkCourtOfficials.chiefReferee);
+            setVal('rpt-in-secretary', dkCourtOfficials.secretary);
+        }
+
+        function saveDkOfficialsLocal() {
+            try {
+                localStorage.setItem(DK_OFFICIALS_STORAGE_KEY, JSON.stringify({
+                    chiefReferee: dkCourtOfficials.chiefReferee || '',
+                    secretary: dkCourtOfficials.secretary || '',
+                    R1: dkRefNames.R1 || '',
+                    R2: dkRefNames.R2 || '',
+                    R3: dkRefNames.R3 || ''
+                }));
+            } catch (e) {}
+        }
+
+        function onDkOfficialsInputChange() {
+            const getV = (id) => (document.getElementById(id)?.value || '').trim();
+            dkRefNames.R1 = getV('rpt-in-r1');
+            dkRefNames.R2 = getV('rpt-in-r2');
+            dkRefNames.R3 = getV('rpt-in-r3');
+            dkCourtOfficials.chiefReferee = getV('rpt-in-chief');
+            dkCourtOfficials.secretary = getV('rpt-in-secretary');
+            saveDkOfficialsLocal();
+            if (!isTvWindow()) {
+                courtOfficialsRef.set({
+                    chiefReferee: dkCourtOfficials.chiefReferee,
+                    secretary: dkCourtOfficials.secretary
+                }).catch(() => {});
+                refNamesRef.set({
+                    R1: dkRefNames.R1,
+                    R2: dkRefNames.R2,
+                    R3: dkRefNames.R3
+                }).catch(() => {});
+            }
+            renderMatchReportSheet();
+        }
+
+        refNamesRef.on('value', (snap) => {
+            const val = snap.val();
+            if (val && typeof val === 'object') {
+                ['R1', 'R2', 'R3'].forEach(k => {
+                    if (val[k] !== undefined && val[k] !== null) {
+                        dkRefNames[k] = String(val[k]).trim();
+                    }
+                });
+                saveDkOfficialsLocal();
+                syncDkOfficialsInputsFromState();
+                const m = document.getElementById('match-report-modal');
+                if (m && m.style.display === 'flex') renderMatchReportSheet();
+            }
+        });
+
+        courtOfficialsRef.on('value', (snap) => {
+            const val = snap.val();
+            if (val && typeof val === 'object') {
+                dkCourtOfficials.chiefReferee = String(val.chiefReferee || '').trim();
+                dkCourtOfficials.secretary = String(val.secretary || '').trim();
+                saveDkOfficialsLocal();
+                syncDkOfficialsInputsFromState();
+                const m = document.getElementById('match-report-modal');
+                if (m && m.style.display === 'flex') renderMatchReportSheet();
+            }
+        });
+
+        schemaMetaRef.on('value', (snap) => {
+            if (isTvWindow()) return;
+            const meta = snap.val();
+            if (!meta || !meta.tournamentName) return;
+            const incomingTitle = String(meta.tournamentName).trim();
+            const incomingTs = Number(meta.updatedAt || 0);
+            if (!incomingTitle) return;
+            if (incomingTs > lastAppliedSchemaTitleTs || !currentData.topTitle || currentData.topTitle === 'BẢNG ĐIỂM FOX-TAEKWONDO') {
+                lastAppliedSchemaTitleTs = Math.max(incomingTs, Date.now());
+                try { localStorage.setItem(DK_SCHEMA_TITLE_TS_KEY, String(lastAppliedSchemaTitleTs)); } catch (e) {}
+                if (currentData.topTitle !== incomingTitle) {
+                    applyScoreDeltaImmediate({ topTitle: incomingTitle });
+                }
+            }
+        });
+
         function openMatchReportPreview() {
             const modal = document.getElementById('match-report-modal');
             if (!modal) return;
@@ -7482,6 +7702,7 @@
             const inBUnit = document.getElementById('rpt-in-b-unit');
             if (inRUnit) inRUnit.value = rParsed.unit || '';
             if (inBUnit) inBUnit.value = bParsed.unit || '';
+            syncDkOfficialsInputsFromState();
 
             renderMatchReportSheet();
             modal.style.display = 'flex';

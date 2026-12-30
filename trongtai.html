@@ -1257,21 +1257,22 @@
       if (isSubmitted) return;
       vibrateTap(35);
       const dual = isDualBoardMode();
-      const lbl1 = boardState.poomsaeType === 'freestyle' ? 'KT' : 'CX';
+      const lbl1 = 'KT';
+      const lbl2 = 'TB';
       let bodyHtml = '';
       if (dual) {
         const b = calcSideSummary('blue');
         const r = calcSideSummary('red');
         bodyHtml =
           `Xác nhận gửi điểm bài quyền lên bảng điểm sân đấu?<div style="margin-top:8px; padding:8px; background:#071022; border-radius:8px;">` +
-          `<div style="color:#60a5fa;">CHUNG (XANH): ${lbl1} ${b.accuracy.toFixed(1)} + TD ${b.presentation.toFixed(1)} = <b style="color:#ffea00;">${b.total.toFixed(1)}</b></div>` +
-          `<div style="color:#fb7185; margin-top:4px;">HONG (ĐỎ): ${lbl1} ${r.accuracy.toFixed(1)} + TD ${r.presentation.toFixed(1)} = <b style="color:#ffea00;">${r.total.toFixed(1)}</b></div>` +
+          `<div style="color:#60a5fa;">CHUNG (XANH): ${lbl1} ${b.accuracy.toFixed(1)} + ${lbl2} ${b.presentation.toFixed(1)} = <b style="color:#ffea00;">${b.total.toFixed(1)}</b></div>` +
+          `<div style="color:#fb7185; margin-top:4px;">HONG (ĐỎ): ${lbl1} ${r.accuracy.toFixed(1)} + ${lbl2} ${r.presentation.toFixed(1)} = <b style="color:#ffea00;">${r.total.toFixed(1)}</b></div>` +
           `</div>`;
       } else {
         const s = calcSideSummary('single');
         bodyHtml =
           `Xác nhận gửi điểm bài quyền lên bảng điểm sân đấu?<div style="margin-top:8px; padding:8px; background:#071022; border-radius:8px; color:#ffea00; font-size:1.05rem;">` +
-          `${lbl1}: ${s.accuracy.toFixed(1)} + TD: ${s.presentation.toFixed(1)} = <b>${s.total.toFixed(1)}</b></div>`;
+          `${lbl1}: ${s.accuracy.toFixed(1)} + ${lbl2}: ${s.presentation.toFixed(1)} = <b>${s.total.toFixed(1)}</b></div>`;
       }
       openConfirmModal('XÁC NHẬN GỬI ĐIỂM', bodyHtml, '✔ XÁC NHẬN GỬI', false, () => {
         submitJudgeScore();
@@ -2198,16 +2199,17 @@
       });
 
       if (sum) {
-        const lbl1 = boardState.poomsaeType === 'freestyle' ? 'KT' : 'CX';
+        const lbl1 = 'KT';
+        const lbl2 = 'TB';
         if (dual) {
           const b = calcSideSummary('blue');
           const r = calcSideSummary('red');
           sum.innerHTML =
-            `<div style="color:#60a5fa;">CHUNG (XANH): ${lbl1} ${b.accuracy.toFixed(1)} + TD ${b.presentation.toFixed(1)} = <b>${b.total.toFixed(1)}</b></div>` +
-            `<div style="color:#fb7185; margin-top:4px;">HONG (ĐỎ): ${lbl1} ${r.accuracy.toFixed(1)} + TD ${r.presentation.toFixed(1)} = <b>${r.total.toFixed(1)}</b></div>`;
+            `<div style="color:#60a5fa;">CHUNG (XANH): ${lbl1} ${b.accuracy.toFixed(1)} + ${lbl2} ${b.presentation.toFixed(1)} = <b>${b.total.toFixed(1)}</b></div>` +
+            `<div style="color:#fb7185; margin-top:4px;">HONG (ĐỎ): ${lbl1} ${r.accuracy.toFixed(1)} + ${lbl2} ${r.presentation.toFixed(1)} = <b>${r.total.toFixed(1)}</b></div>`;
         } else {
           const s = calcSideSummary('single');
-          sum.textContent = `${lbl1}: ${s.accuracy.toFixed(1)} + TD: ${s.presentation.toFixed(1)} = ${s.total.toFixed(1)}`;
+          sum.textContent = `${lbl1}: ${s.accuracy.toFixed(1)} + ${lbl2}: ${s.presentation.toFixed(1)} = ${s.total.toFixed(1)}`;
         }
       }
     }

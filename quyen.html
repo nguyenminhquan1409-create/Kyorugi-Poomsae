@@ -48,10 +48,42 @@
       transform: scale(0.64);
     }
 
+    /* HÀNG TRÊN CÙNG: TÊN GIẢI ĐẤU (GIỐNG BẢNG ĐIỂM ĐỐI KHÁNG) */
+    .fox-top-title-bar {
+      position: relative;
+      height: 6.4vh;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2vw;
+      border-bottom: 0.14vh solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    body:not(.thuky-mode) .fox-top-title-bar {
+      height: 8.6vh;
+      padding: 0 1.5vw;
+    }
+    .fox-top-title-text {
+      font-size: 3.6vh;
+      font-weight: 900;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.2vw;
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    body:not(.thuky-mode) .fox-top-title-text {
+      font-size: 5.5vh;
+      letter-spacing: 0.16vw;
+    }
+
     /* HEADER ĐEN PHÁT SÓNG CHUẨN 3 CỘT (SỐ TRẬN | NỘI DUNG | VÒNG ĐẤU) */
     .fox-header {
       position: relative;
-      height: 10.5vh;
+      height: 8.6vh;
       background: #020409;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -293,7 +325,7 @@
     .half-info {
       flex: 1;
       display: grid;
-      grid-template-rows: 22% 40% 38%;
+      grid-template-rows: 24% 28% 48%;
       align-items: center;
       justify-items: center;
       text-align: center;
@@ -337,15 +369,15 @@
     .half-name {
       width: 100%;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 7.4vh;
+      font-size: 7.2vh;
       font-weight: 900;
       color: #ffffff;
       text-transform: uppercase;
-      line-height: 1.26;
+      line-height: 1.22;
       text-align: center;
+      white-space: nowrap;
       overflow: visible;
       text-shadow: 0 0.35vh 0.95vh rgba(0, 0, 0, 0.62);
     }
@@ -530,9 +562,9 @@
     }
     .ef-name {
       width: 100%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       font-size: 6.4vh; font-weight: 900; color: #ffffff; text-transform: uppercase;
-      line-height: 1.22; max-width: 100%; overflow: visible; text-align: center;
+      line-height: 1.22; max-width: 100%; white-space: nowrap; overflow: visible; text-align: center;
       text-shadow: 0 0.35vh 1vh rgba(0, 0, 0, 0.62);
     }
     .ef-score-layout {
@@ -804,7 +836,7 @@
     /* THÔNG BÁO ĐẾM NGƯỢC 5 GIÂY CHUYỂN TỰ ĐỘNG TRÊN TIVI */
     #tvAutoNotice {
       position: absolute; bottom: 1.6vh; left: 50%; transform: translateX(-50%); z-index: 35;
-      display: none; align-items: center; gap: 0.7vw;
+      display: none !important; align-items: center; gap: 0.7vw;
       background: rgba(2, 8, 22, 0.92); border: 0.24vh solid var(--gold); color: var(--gold);
       padding: 0.65vh 1.8vw; border-radius: 999px;
       font-size: 2.35vh; font-weight: 900; line-height: 1.3; white-space: nowrap;
@@ -1475,6 +1507,27 @@
       font-weight: 700;
       font-style: italic;
     }
+    .jc-name-input {
+      flex: 1;
+      min-width: 0;
+      height: 3.8vh;
+      background: #040914;
+      color: #ffffff;
+      border: 1.5px solid #2b4574;
+      border-radius: 0.55vh;
+      padding: 0 0.55vw;
+      font-size: clamp(12px, min(1.5vh, 0.96vw), 15.5px);
+      font-weight: 800;
+      font-family: 'RobotoNumbers', Verdana, sans-serif;
+      outline: none;
+    }
+    .jc-name-input:focus {
+      border-color: var(--cyan);
+    }
+    .jc-name-input::placeholder {
+      color: #64748b;
+      font-weight: 700;
+    }
     .jc-status-pill {
       font-size: clamp(10px, min(1.18vh, 0.76vw), 12.5px);
       font-weight: 900;
@@ -1559,6 +1612,10 @@
       .pr-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
       .pr-tbl th, .pr-tbl td { border: 1px solid #222; padding: 5px 6px; text-align: center; }
       .pr-tbl th { background: #e2e8f0; }
+      .pr-officials-box { border: 1.5px solid #222; border-radius: 4px; padding: 6px 10px; margin: 8px 0 10px 0; background: #f8fafc; font-size: 12px; }
+      .pr-officials-title { font-weight: 900; text-transform: uppercase; font-size: 11.5px; border-bottom: 1px dashed #888; padding-bottom: 3px; margin-bottom: 5px; }
+      .pr-officials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+      .pr-officials-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 5px; padding-top: 5px; border-top: 1px dotted #999; }
     }
     #printReportRoot { display: none; }
   </style>
@@ -1711,6 +1768,16 @@
       </div>
 
       <div style="display:flex; flex-direction:column; gap:1.05vh;">
+        <!-- 0. Tên Giải Đấu (TITLE hiển thị hàng trên cùng của Tivi & Biên bản A4) -->
+        <div class="settings-sec">
+          <div class="settings-sec-title">0. Tên Giải Đấu (Title hàng trên cùng)</div>
+          <div style="display:flex; gap:0.6vw; align-items:center;">
+            <input id="courtTitleInput" class="d-input" style="flex:1; min-width:0;" placeholder="Nhập tên giải đấu hiển thị trên Tivi..."
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); savePoomsaeTournamentTitle('courtTitleInput'); }">
+            <button type="button" class="d-btn d-btn-ctrl" style="background:#16a34a; flex-shrink:0; padding:0 1.2vw; white-space:nowrap;" onclick="savePoomsaeTournamentTitle('courtTitleInput')">💾 LƯU TITLE</button>
+          </div>
+        </div>
+
         <!-- 1. Trọng Tài (1 / 3 / 5 / 7 TT) -->
         <div class="settings-sec">
           <div class="settings-sec-title">1. Trọng Tài</div>
@@ -1726,8 +1793,8 @@
         <div class="settings-sec">
           <div class="settings-sec-title">2. Nội dung</div>
           <select id="deskPoomsaeType" class="d-select" style="width:100%;" onchange="overridePoomsaeType()">
-            <option value="recognized">Quyền Tiêu chuẩn (4.0 Chính xác + 6.0 Trình diễn)</option>
-            <option value="freestyle">Quyền Sáng tạo (6.0 Kỹ thuật + 4.0 Trình diễn)</option>
+            <option value="recognized">Quyền Tiêu chuẩn (4.0 Kỹ thuật + 6.0 Trình bày)</option>
+            <option value="freestyle">Quyền Sáng tạo (6.0 Kỹ thuật + 4.0 Trình bày)</option>
           </select>
         </div>
 
@@ -1826,6 +1893,11 @@
       <div id="courtModeBadge" style="min-width:0; font-size:clamp(11px, min(1.5vh, 0.95vw), 15.5px); font-weight:900; color:#ffea00; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🥋 SÂN 1 • QUYỀN</div>
       <button type="button" class="d-btn d-btn-sm" style="background:#b91c1c; border-color:#fca5a5; padding:0 0.55vw; height:3.1vh; flex-shrink:0;" onclick="exitCourtToPortal()" title="Thoát về Cổng Thư ký để chọn lại Sân">🚪 THOÁT</button>
     </div>
+    <div style="display:flex; align-items:center; gap:0.3vw; flex-shrink:0;">
+      <input id="sidebarTitleInput" class="d-input" style="flex:1; min-width:0; height:3.3vh; font-size:clamp(10.5px, min(1.3vh, 0.85vw), 13.5px); padding:0 0.45vw; color:#fde047;" placeholder="Tên giải đấu (Title)..."
+        onkeydown="if(event.key==='Enter'){ event.preventDefault(); savePoomsaeTournamentTitle('sidebarTitleInput'); }">
+      <button type="button" class="d-btn d-btn-sm" style="background:#16a34a; height:3.3vh; padding:0 0.55vw; flex-shrink:0;" onclick="savePoomsaeTournamentTitle('sidebarTitleInput')" title="Lưu tiêu đề giải đấu lên bảng điểm &amp; Tivi">LƯU</button>
+    </div>
     <div class="sb-top-row">
       <span class="sb-hdr-title">📋 HÀNG CHỜ (<span id="sbQueueBadge">0</span>)</span>
       <button class="d-btn d-btn-sm" style="background:#00c853; color:#000; padding:0 0.65vw; height:3vh; font-size:1.55vh;" onclick="openManualModal()" title="Tạo lượt thi / trận thủ công">+</button>
@@ -1871,6 +1943,9 @@
 
   <!-- MÀN HÌNH CHÍNH (CHIẾU LÊN TIVI) -->
   <div id="poomsae-stage">
+    <div id="foxTopTitleBar" class="fox-top-title-bar">
+      <div id="tvTournamentTitle" class="fox-top-title-text">GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO</div>
+    </div>
     <div id="foxHeaderBar" class="fox-header hdr-dual">
       <div class="hdr-left">
         <span id="tvMatchNo" class="hdr-match-no">1</span>
@@ -2061,6 +2136,10 @@
     const completedQueueRef = poomsaeRoot.child('completed_queue');
     const matchHistoryRef = poomsaeRoot.child('match_history');
     const schemaInfoUpdatesRef = poomsaeRoot.child('schema_info_updates');
+    const schemaMetaRef = poomsaeRoot.child('schema_meta');
+    const POOMSAE_SCHEMA_TITLE_TS_KEY = `fox_tkd_poomsae_schema_title_ts_${COURT_KEY}`;
+    let lastAppliedPoomsaeSchemaTitleTs = 0;
+    try { lastAppliedPoomsaeSchemaTitleTs = Number(localStorage.getItem(POOMSAE_SCHEMA_TITLE_TS_KEY) || 0); } catch (e) {}
 
     function exitCourtToPortal() {
       if (!confirm(`Thoát khỏi ${COURT_LABEL} (Quyền) để quay về Cổng đăng nhập chọn lại Sân?`)) return;
@@ -2354,7 +2433,7 @@
         if (Math.abs(blueAgg.presentationAvg - redAgg.presentationAvg) > 0.0001) {
           return {
             winnerSide: blueAgg.presentationAvg > redAgg.presentationAvg ? 'blue' : 'red',
-            reason: `Hòa tổng điểm → Thắng ưu thế Trình diễn (${blueAgg.presentationAvg.toFixed(3)} vs ${redAgg.presentationAvg.toFixed(3)})`
+            reason: `Hòa tổng điểm → Thắng ưu thế Trình bày (${blueAgg.presentationAvg.toFixed(3)} vs ${redAgg.presentationAvg.toFixed(3)})`
           };
         }
       }
@@ -2527,6 +2606,11 @@
       queueRef.on('value', (snap) => {
         const val = snap.val();
         queueList = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean)) : [];
+        const firstT = (queueList.find(it => it && it.tournamentName && String(it.tournamentName).trim()) || {}).tournamentName || '';
+        const isDefT = !curState.tournamentName || curState.tournamentName === 'GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO';
+        if (firstT && isDefT) {
+          pushStateUpdate({ tournamentName: String(firstT).trim() });
+        }
         renderQueueSidebar();
         renderSidebarRankingList();
       });
@@ -2561,6 +2645,21 @@
       });
       reportsRef.on('value', (snap) => {
         reportsMap = snap.val() || {};
+      });
+      schemaMetaRef.on('value', (snap) => {
+        const meta = snap.val();
+        if (!meta || !meta.tournamentName) return;
+        const incomingTitle = String(meta.tournamentName).trim();
+        const incomingTs = Number(meta.updatedAt || 0);
+        if (!incomingTitle) return;
+        const isDefTitle = !curState.tournamentName || curState.tournamentName === 'GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO';
+        if (incomingTs > lastAppliedPoomsaeSchemaTitleTs || isDefTitle) {
+          lastAppliedPoomsaeSchemaTitleTs = Math.max(incomingTs, Date.now());
+          try { localStorage.setItem(POOMSAE_SCHEMA_TITLE_TS_KEY, String(lastAppliedPoomsaeSchemaTitleTs)); } catch (e) {}
+          if (curState.tournamentName !== incomingTitle) {
+            pushStateUpdate({ tournamentName: incomingTitle });
+          }
+        }
       });
       schemaInfoUpdatesRef.on('child_added', (snap) => {
         const upd = snap.val();
@@ -2679,14 +2778,16 @@
       const judgeIds = getActiveJudgeIds();
       const sig = judgeIds.join(',');
 
-      // Tạo khung hàng 1 lần theo số lượng trọng tài để tránh mất focus khi đang gõ ô mật khẩu riêng
+      // Tạo khung hàng 1 lần theo số lượng trọng tài để tránh mất focus khi đang gõ tên hoặc mật khẩu riêng
       if (listEl.dataset.rowsSig !== sig) {
         listEl.dataset.rowsSig = sig;
         listEl.innerHTML = judgeIds.map(id => `
           <div id="jCtrlRow-${id}" class="judge-ctrl-row">
             <span id="jCtrlBadge-${id}" class="jc-id-badge"><span class="jc-dot"></span><span>${id}</span></span>
             <div class="jc-name-wrap">
-              <span id="jCtrlName-${id}" class="jc-name-txt is-offline">Chưa kết nối</span>
+              <input id="jCtrlNameInput-${id}" type="text" class="jc-name-input" placeholder="Họ tên Trọng tài ${id}..." autocomplete="off"
+                onchange="saveManualJudgeName('${id}')"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveManualJudgeName('${id}'); this.blur(); }">
               <span id="jCtrlPill-${id}" class="jc-status-pill st-off">Chờ kết nối</span>
             </div>
             <input id="jPwInput-${id}" type="text" class="jc-pw-input" placeholder="MK riêng ${id}..." autocomplete="off"
@@ -2702,26 +2803,20 @@
         const isOnline = !!judgeOnlineMap[id];
         const sub = currentJudgeSubmissions[id];
         const isSub = !!(sub && sub.submitted);
-        const jName = ((sub && sub.judgeName) || judgeNamesMap[id] || '').trim();
+        const jName = (judgeNamesMap[id] || (sub && sub.judgeName) || '').trim();
         const savedPw = String((judgeIndividualPws && judgeIndividualPws[id]) || '').trim();
 
         const rowEl = document.getElementById(`jCtrlRow-${id}`);
         const badgeEl = document.getElementById(`jCtrlBadge-${id}`);
-        const nameEl = document.getElementById(`jCtrlName-${id}`);
+        const nameInp = document.getElementById(`jCtrlNameInput-${id}`);
         const pillEl = document.getElementById(`jCtrlPill-${id}`);
         const pwInp = document.getElementById(`jPwInput-${id}`);
         const revBtn = document.getElementById(`jRevokeBtn-${id}`);
 
         if (rowEl) rowEl.classList.toggle('is-online', isOnline);
         if (badgeEl) badgeEl.classList.toggle('is-online', isOnline);
-        if (nameEl) {
-          if (isOnline) {
-            nameEl.textContent = jName || `Trọng tài ${id} (Chưa nhập tên)`;
-            nameEl.classList.remove('is-offline');
-          } else {
-            nameEl.textContent = jName ? `${jName} (Đã thoát)` : 'Chưa kết nối';
-            nameEl.classList.add('is-offline');
-          }
+        if (nameInp && document.activeElement !== nameInp) {
+          nameInp.value = jName;
         }
         if (pillEl) {
           if (isOnline) {
@@ -3561,16 +3656,11 @@
       const deskTxt = document.getElementById('deskAutoCountdownTxt');
       const an = curState.autoNext;
 
+      if (tvEl) tvEl.style.display = 'none';
       if (an && an.sec > 0) {
-        const msg = `${an.label} sau ${an.sec}s...`;
-        if (tvEl) {
-          tvEl.textContent = `⏳ ${msg}`;
-          tvEl.style.display = 'flex';
-        }
         if (deskWrap) deskWrap.style.display = 'flex';
         if (deskTxt) deskTxt.textContent = `⏳ ${an.sec}s`;
       } else {
-        if (tvEl) tvEl.style.display = 'none';
         if (deskWrap) deskWrap.style.display = 'none';
       }
     }
@@ -4269,7 +4359,9 @@
         schemaCatId: item.schemaCatId || '',
         schemaItemId: item.schemaItemId || '',
         orderNum: String(item.orderNum || '1'),
-        tournamentName: item.tournamentName || curState.tournamentName,
+        tournamentName: (curState.tournamentName && curState.tournamentName !== 'GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO')
+          ? curState.tournamentName
+          : (item.tournamentName || curState.tournamentName),
         categoryTitle: item.categoryTitle || 'NỘI DUNG QUYỀN',
         divisionType: item.divisionType || '',
         poomsaeType: pType,
@@ -4322,7 +4414,31 @@
     }
 
     /* ================= ĐIỀU KHIỂN THƯ KÝ ================= */
+    function saveManualJudgeName(judgeId) {
+      const inp = document.getElementById(`jCtrlNameInput-${judgeId}`);
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (val) {
+        judgeNamesMap[judgeId] = val;
+        if (!isTvMode) judgeNamesRef.child(judgeId).set(val).catch(() => {});
+      } else {
+        delete judgeNamesMap[judgeId];
+        if (!isTvMode) judgeNamesRef.child(judgeId).remove().catch(() => {});
+      }
+      renderUI();
+    }
+
+    function savePoomsaeTournamentTitle(sourceInputId = 'courtTitleInput') {
+      const inp = document.getElementById(sourceInputId);
+      const val = (inp ? inp.value : '').trim() || 'GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO';
+      lastAppliedPoomsaeSchemaTitleTs = Date.now();
+      try { localStorage.setItem(POOMSAE_SCHEMA_TITLE_TS_KEY, String(lastAppliedPoomsaeSchemaTitleTs)); } catch (e) {}
+      pushStateUpdate({ tournamentName: val });
+    }
+
     function openCourtSettingsModal() {
+      const titleEl = document.getElementById('courtTitleInput');
+      if (titleEl) titleEl.value = curState.tournamentName || '';
       const fmtSel = document.getElementById('deskFormatMode');
       if (fmtSel) {
         fmtSel.value = curState.format === 'cutoff' ? 'cutoff' : (curState.performMode === 'single' ? 'elim_single' : 'elim_dual');
@@ -5426,6 +5542,13 @@
     }
 
     function autoFitAllDynamicText() {
+      // 0. Co chữ tự động cho thanh Tên Giải Đấu hàng trên cùng
+      const topTitleBar = document.getElementById('foxTopTitleBar');
+      const topTitleEl = document.getElementById('tvTournamentTitle');
+      if (topTitleEl && topTitleBar) {
+        autoFitTextToBox(topTitleEl, topTitleBar, 14);
+      }
+
       // 1. Cân đối cỡ chữ 2 tên Đơn vị trên Arena (Tivi & Thư ký đồng bộ nhau, không bên lớn bên nhỏ)
       const arenaUnitItems = Array.from(document.querySelectorAll('#view-arena .half-unit-zone')).map(z => ({
         el: z.querySelector('.half-unit'),
@@ -5433,26 +5556,32 @@
       }));
       syncAutoFitPair(arenaUnitItems, 18);
 
-      document.querySelectorAll('#view-arena .half-name-zone').forEach(z => {
-        autoFitTextToBox(z.querySelector('.half-name'), z, 18);
-      });
+      // Cân đối cỡ chữ 2 tên VĐV trên Arena: luôn 1 hàng ngang & cùng 1 kích thước
+      const arenaNameItems = Array.from(document.querySelectorAll('#view-arena .half-name-zone')).map(z => ({
+        el: z.querySelector('.half-name'),
+        box: z
+      }));
+      syncAutoFitPair(arenaNameItems, 14);
+
       document.querySelectorAll('#view-arena .single-unit').forEach(el => {
         autoFitTextToBox(el, el, 20);
       });
       document.querySelectorAll('#view-arena .single-name').forEach(el => {
-        autoFitTextToBox(el, el, 20);
+        autoFitTextToBox(el, el, 16);
       });
 
-      // 2. Cân đối cỡ chữ 2 tên Đơn vị trên màn hình Công bố kết quả 2 bài (#view-elim-final)
+      // 2. Cân đối cỡ chữ 2 tên Đơn vị & 2 tên VĐV trên màn hình Công bố kết quả 2 bài (#view-elim-final)
       const efUnitItems = Array.from(document.querySelectorAll('#view-elim-final .ef-unit-zone')).map(z => ({
         el: z.querySelector('.ef-unit'),
         box: z
       }));
       syncAutoFitPair(efUnitItems, 18);
 
-      document.querySelectorAll('#view-elim-final .ef-name-zone').forEach(z => {
-        autoFitTextToBox(z.querySelector('.ef-name'), z, 18);
-      });
+      const efNameItems = Array.from(document.querySelectorAll('#view-elim-final .ef-name-zone')).map(z => ({
+        el: z.querySelector('.ef-name'),
+        box: z
+      }));
+      syncAutoFitPair(efNameItems, 14);
 
       // 3. Tự co giãn chữ nút bàn Thư ký CHỈ KHI tràn do phóng to trình duyệt
       if (document.body.classList.contains('thuky-mode')) {
@@ -5500,7 +5629,7 @@
       const buildHalf = (side, cls, unit, name, p1, p2, agg) => {
         const isWin = winSide === side;
         const isLose = (winSide === 'blue' || winSide === 'red') && !isWin;
-        const nameHtml = isDualActive() ? formatAthleteNameTwoLinesHTML(name) : `<span class="fit-span">${escapeHtml(name)}</span>`;
+        const nameHtml = `<span class="fit-span">${escapeHtml(name)}</span>`;
 
         const poomColHtml = isTwoPoom ? `
           <div class="ef-poom-col">
@@ -5656,7 +5785,7 @@
                 <div class="half-unit"><span class="fit-span">${escapeHtml(curState.blueUnit || '')}</span></div>
               </div>
               <div class="half-name-zone">
-                <div class="half-name">${formatAthleteNameTwoLinesHTML(curState.blueName || 'CHUNG')}</div>
+                <div class="half-name"><span class="fit-span">${escapeHtml(curState.blueName || 'CHUNG')}</span></div>
               </div>
               <div class="half-score-zone">
                 ${showScores && bDisplayScore != null ? `
@@ -5674,7 +5803,7 @@
                 <div class="half-unit"><span class="fit-span">${escapeHtml(curState.redUnit || '')}</span></div>
               </div>
               <div class="half-name-zone">
-                <div class="half-name">${formatAthleteNameTwoLinesHTML(curState.redName || 'HONG')}</div>
+                <div class="half-name"><span class="fit-span">${escapeHtml(curState.redName || 'HONG')}</span></div>
               </div>
               <div class="half-score-zone">
                 ${showScores && rDisplayScore != null ? `
@@ -5818,10 +5947,24 @@
       }
       document.getElementById('tvMatchNo').textContent = curState.orderNum || '1';
 
+      const tTitleStr = String(curState.tournamentName || 'GIẢI TAEKWONDO QUYỀN - FOX-TAEKWONDO').trim();
+      const topTitleDisp = document.getElementById('tvTournamentTitle');
+      if (topTitleDisp && topTitleDisp.textContent !== tTitleStr) {
+        topTitleDisp.textContent = tTitleStr;
+      }
+      const sbTitleInp = document.getElementById('sidebarTitleInput');
+      if (sbTitleInp && document.activeElement !== sbTitleInp && sbTitleInp.value !== tTitleStr) {
+        sbTitleInp.value = tTitleStr;
+      }
+      const modalTitleInp = document.getElementById('courtTitleInput');
+      if (modalTitleInp && document.activeElement !== modalTitleInp && modalTitleInp.value !== tTitleStr) {
+        modalTitleInp.value = tTitleStr;
+      }
+
       const rawCat = String(curState.categoryTitle || '').trim();
       const isPlaceholderCat = !rawCat || /^chờ nạp nội dung/i.test(rawCat);
       document.getElementById('tvHeaderCenter').textContent = isPlaceholderCat
-        ? (curState.tournamentName || 'GIẢI TAEKWONDO QUYỀN')
+        ? 'THI ĐẤU QUYỀN TAEKWONDO'
         : rawCat;
       document.getElementById('tvHeaderRound').textContent = curState.stage === 'elim_podium'
         ? 'XẾP HẠNG CHUNG CUỘC'
@@ -5988,8 +6131,8 @@
     function printPoomsaeReport() {
       const root = document.getElementById('printReportRoot');
       const isFree = curState.poomsaeType === 'freestyle';
-      const accLbl = isFree ? 'Kỹ thuật (6.0)' : 'Chính xác (4.0)';
-      const presLbl = isFree ? 'Trình diễn (4.0)' : 'Trình diễn (6.0)';
+      const accLbl = isFree ? 'Kỹ thuật (6.0)' : 'Kỹ thuật (4.0)';
+      const presLbl = isFree ? 'Trình bày (4.0)' : 'Trình bày (6.0)';
       const res = curState.results || {};
 
       const renderBlock = (title, calc) => {
@@ -6020,11 +6163,35 @@
         blocks += renderBlock(`${curState.athleteName} (${curState.athleteUnit || ''}) — Bài 2 (${curState.poomsae2})`, res.single_p2);
       }
 
+      const activeJudgeIds = getActiveJudgeIds();
+      const recordedJudgeNames = {};
+      [res.blue_p1, res.blue_p2, res.red_p1, res.red_p2, res.single_p1, res.single_p2].forEach(calc => {
+        if (calc && Array.isArray(calc.judges)) {
+          calc.judges.forEach(j => {
+            if (j && j.judgeId && j.judgeName && String(j.judgeName).trim()) {
+              recordedJudgeNames[j.judgeId] = String(j.judgeName).trim();
+            }
+          });
+        }
+      });
+      const judgePanelHtml = activeJudgeIds.map(id => {
+        const jName = (judgeNamesMap[id] || recordedJudgeNames[id] || (currentJudgeSubmissions[id] && currentJudgeSubmissions[id].judgeName) || '').trim();
+        return `<div><b>${escapeHtml(id)}:</b> ${jName ? escapeHtml(jName) : '............................'}</div>`;
+      }).join('');
+
       root.innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px;">
-          <div style="font-size:15px; font-weight:bold;">${escapeHtml(curState.tournamentName)}</div>
+          <div style="font-size:15px; font-weight:bold; text-transform:uppercase;">${escapeHtml(curState.tournamentName)}</div>
           <div style="font-size:20px; font-weight:900; margin:3px 0;">BIÊN BẢN CHẤM ĐIỂM QUYỀN TAEKWONDO</div>
           <div style="font-size:12px;">Sân: <b>${escapeHtml(COURT_LABEL)}</b> • Nội dung: <b>${escapeHtml(curState.categoryTitle)}</b> • ${escapeHtml(curState.roundLabel)} • Loại: <b>${isFree ? 'Quyền Sáng tạo' : 'Quyền Tiêu chuẩn'}</b> • Hội đồng: <b>${curState.judgeCount} Giám định</b></div>
+        </div>
+        <div class="pr-officials-box">
+          <div class="pr-officials-title">TỔ TRỌNG TÀI CHẤM ĐIỂM &amp; ĐIỀU HÀNH</div>
+          <div class="pr-officials-grid">${judgePanelHtml}</div>
+          <div class="pr-officials-sub">
+            <div><b>Trọng tài chính:</b> ${courtOfficials.chiefReferee ? escapeHtml(courtOfficials.chiefReferee) : '........................................'}</div>
+            <div><b>Thư ký bàn:</b> ${courtOfficials.secretary ? escapeHtml(courtOfficials.secretary) : '........................................'}</div>
+          </div>
         </div>
         ${blocks || '<p style="text-align:center;font-style:italic;">Chưa có dữ liệu điểm đã công bố.</p>'}
         <div style="margin-top:30px; display:flex; justify-content:space-around; text-align:center; font-size:12px;">

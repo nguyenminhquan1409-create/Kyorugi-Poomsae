@@ -219,6 +219,31 @@
             color: #94a3b8;
             margin: 4px 0 14px 0;
         }
+        .ref-name-input {
+            width: 100%;
+            background: #0d0d0d;
+            color: #ffffff;
+            border: 1.5px solid #555;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 1rem;
+            font-weight: 800;
+            outline: none;
+            box-sizing: border-box;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .ref-name-input:focus {
+            border-color: #ffea00;
+        }
+        #rid-display {
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 56%;
+            text-align: left;
+        }
     </style>
 </head>
 <body>
@@ -238,13 +263,17 @@
                 </div>
             </div>
         </div>
+        <div class="court-select-box">
+            <label for="dkRefNameInput" class="court-select-label">Họ tên Trọng tài (hiện trên biên bản trận đấu)</label>
+            <input type="text" id="dkRefNameInput" class="ref-name-input" placeholder="Nhập họ tên trọng tài..." maxlength="40" autocomplete="name" oninput="onDkRefNameInputChange()">
+        </div>
         <button id="btn-R1" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R1')">TRỌNG TÀI 1 (R1)</button>
         <button id="btn-R2" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R2')">TRỌNG TÀI 2 (R2)</button>
         <button id="btn-R3" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R3')">TRỌNG TÀI 3 (R3)</button>
     </div>
 
     <div id="status-bar">
-        <span id="rid-display"></span>
+        <span id="rid-display" onclick="editMyDkRefName()" title="Bấm để sửa họ tên trọng tài"></span>
         <span id="timer-state">DỪNG GIỜ</span>
         <span id="hit-feedback"></span>
     </div>
@@ -357,7 +386,41 @@
         const matchRef = sparringRootRef.child('match');
         const hitsRef = sparringRootRef.child('hits');
         const refStatusRef = sparringRootRef.child('referee_status');
+        const refNamesRef = sparringRootRef.child('referee_names');
         const refPwRef = sparringRootRef.child('referee_passwords');
+
+        const DK_REF_NAME_STORAGE_KEY = 'fox_tkd_dk_ref_name_v1';
+        let myRefName = (urlParams.get('name') || '').trim();
+        if (!myRefName) {
+            try { myRefName = (localStorage.getItem(DK_REF_NAME_STORAGE_KEY) || '').trim(); } catch (e) {}
+        }
+        let onlineDkRefStatus = {};
+        let onlineDkRefNames = {};
+
+        function onDkRefNameInputChange() {
+            const inp = document.getElementById('dkRefNameInput');
+            myRefName = inp ? inp.value.trim() : '';
+            try { localStorage.setItem(DK_REF_NAME_STORAGE_KEY, myRefName); } catch (e) {}
+        }
+
+        function updateDkRidDisplay() {
+            const el = document.getElementById('rid-display');
+            if (!el || !myRefId) return;
+            el.innerText = myRefName ? `${COURT_LABEL} • ${myRefId} | ${myRefName}` : `${COURT_LABEL} • ${myRefId}`;
+        }
+
+        function editMyDkRefName() {
+            if (!myRefId) return;
+            const next = prompt(`Nhập họ tên Trọng tài (${myRefId} - ${COURT_LABEL}):`, myRefName || '');
+            if (next === null) return;
+            myRefName = next.trim();
+            const inp = document.getElementById('dkRefNameInput');
+            if (inp) inp.value = myRefName;
+            try { localStorage.setItem(DK_REF_NAME_STORAGE_KEY, myRefName); } catch (e) {}
+            if (myRefName) refNamesRef.child(myRefId).set(myRefName).catch(() => {});
+            else refNamesRef.child(myRefId).remove().catch(() => {});
+            updateDkRidDisplay();
+        }
 
         (function initDkCourtUI() {
             document.title = `TRỌNG TÀI ĐỐI KHÁNG (${COURT_LABEL.toUpperCase()}) - FOX-TAEKWONDO`;
@@ -365,6 +428,8 @@
             if (lbl) lbl.textContent = COURT_LABEL;
             const infoEl = document.getElementById('setup-court-info');
             if (infoEl) infoEl.textContent = `Đang kết nối ${COURT_LABEL} • Nhánh: ${SPARRING_BASE}`;
+            const nameInp = document.getElementById('dkRefNameInput');
+            if (nameInp && myRefName) nameInp.value = myRefName;
         })();
 
         let myRefId = "", isRunning = false, isLockedNow = true, sessionPassword = "";
@@ -599,26 +664,56 @@
             }
         });
 
-        refStatusRef.on('value', (snap) => {
-            const status = snap.val() || {};
+        function renderDkSetupRoleButtons() {
             const refIds = ['R1', 'R2', 'R3'];
-            refIds.forEach(id => {
+            refIds.forEach((id, idx) => {
                 const btn = document.getElementById('btn-' + id);
-                if (btn && id !== myRefId) {
-                    if (status[id]) btn.classList.add('ref-taken');
-                    else btn.classList.remove('ref-taken');
-                }
+                if (!btn) return;
+                const taken = !!onlineDkRefStatus[id] && id !== myRefId;
+                const tName = (onlineDkRefNames && onlineDkRefNames[id]) ? String(onlineDkRefNames[id]).trim() : '';
+                btn.innerText = taken && tName
+                    ? `TRỌNG TÀI ${idx + 1} (${id}) • ${tName}`
+                    : `TRỌNG TÀI ${idx + 1} (${id})`;
+                if (taken) btn.classList.add('ref-taken');
+                else btn.classList.remove('ref-taken');
             });
+        }
+
+        refStatusRef.on('value', (snap) => {
+            onlineDkRefStatus = snap.val() || {};
+            renderDkSetupRoleButtons();
+        });
+
+        refNamesRef.on('value', (snap) => {
+            onlineDkRefNames = snap.val() || {};
+            renderDkSetupRoleButtons();
         });
 
         function exitRefRole() {
             if (myRefId) {
                 refStatusRef.child(myRefId).remove().catch(() => {});
+                refNamesRef.child(myRefId).remove().catch(() => {});
             }
             location.reload();
         }
 
         function startRef(id) {
+            const nameInp = document.getElementById('dkRefNameInput');
+            let enteredName = (nameInp ? nameInp.value : myRefName || '').trim();
+            if (!enteredName) {
+                const asked = prompt(`Nhập họ tên Trọng tài (${id} - ${COURT_LABEL}) để ghi vào biên bản:`, '');
+                if (asked === null) return;
+                enteredName = asked.trim();
+                if (!enteredName) {
+                    alert('Vui lòng nhập họ tên trọng tài trước khi vào vị trí!');
+                    if (nameInp) nameInp.focus();
+                    return;
+                }
+                if (nameInp) nameInp.value = enteredName;
+            }
+            myRefName = enteredName;
+            try { localStorage.setItem(DK_REF_NAME_STORAGE_KEY, myRefName); } catch (e) {}
+
             refPwRef.child(id).once('value').then((snap) => {
                 const initialRawPw = snap.val();
                 const correctPw = String(initialRawPw || "").trim();
@@ -643,10 +738,12 @@
                         sessionPassword = correctPw;
                         let hadPasswordNode = (initialRawPw !== null && initialRawPw !== undefined);
                         refStatusRef.child(id).onDisconnect().remove();
+                        refNamesRef.child(id).set(myRefName).catch(() => {});
+                        refNamesRef.child(id).onDisconnect().remove();
                         document.getElementById('setup').style.display = 'none';
                         document.getElementById('main-ui').style.display = 'grid';
                         document.getElementById('status-bar').style.display = 'flex';
-                        document.getElementById('rid-display').innerText = `${COURT_LABEL} • ${id}`;
+                        updateDkRidDisplay();
 
                         refPwRef.child(id).on('value', (pwSnap) => {
                             const latestRaw = pwSnap.val();
