@@ -69,6 +69,18 @@
       user-select: text; -webkit-user-select: text;
     }
     .setup-name-input:focus { border-color: #ffea00; }
+    .setup-court-locked {
+      width: 100%; background: #040914; color: #ffea00;
+      border: 1.5px solid #2b4c84; border-radius: 8px;
+      padding: 10px 12px; font-size: 1rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: default; pointer-events: none; user-select: none; -webkit-user-select: none;
+    }
+    .setup-court-lock-pill {
+      font-size: 0.72rem; font-weight: 900; color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 999px; padding: 3px 9px; letter-spacing: 0.4px; white-space: nowrap;
+    }
 
     /* ================= KHUNG CHẤM ĐIỂM CHÍNH (CỐ ĐỊNH TỈ LỆ — TỰ SCALE ĐỒNG ĐỀU KHÔNG BAO GIỜ CHỒNG HAY MẤT CHỮ) ================= */
     #padScreen {
@@ -879,15 +891,11 @@
     <div style="font-size:2.4rem;">🥋</div>
     <h2 style="margin:0; color:#ffea00; text-align:center; font-size:1.25rem; letter-spacing:0.4px;">CHỌN VỊ TRÍ TRỌNG TÀI QUYỀN</h2>
     <div class="setup-name-box" style="margin-bottom:0.2rem;">
-      <label for="judgeCourtSelect" class="setup-name-lbl">Chọn Sân Thi Đấu (cô lập dữ liệu từng sân)</label>
-      <select id="judgeCourtSelect" class="setup-name-input" onchange="onJudgeCourtChanged(this.value)" style="cursor:pointer; color:#ffea00; font-weight:900;">
-        <option value="san_1">🥋 Sân 1</option>
-        <option value="san_2">🥋 Sân 2</option>
-        <option value="san_3">🥋 Sân 3</option>
-        <option value="san_4">🥋 Sân 4</option>
-        <option value="san_5">🥋 Sân 5</option>
-        <option value="san_6">🥋 Sân 6</option>
-      </select>
+      <div class="setup-name-lbl">Sân Thi Đấu (Đã khóa theo mã QR sân)</div>
+      <div id="judgeCourtLockedBox" class="setup-court-locked" aria-readonly="true">
+        <span id="judgeCourtLockedLabel">🥋 Sân 1</span>
+        <span class="setup-court-lock-pill">🔒 ĐÃ KHÓA</span>
+      </div>
     </div>
     <div class="setup-name-box">
       <label for="judgeNameInput" class="setup-name-lbl">Họ tên Trọng tài (hiện trên màn hình &amp; biên bản)</label>
@@ -1014,15 +1022,9 @@
       }
     }
 
-    async function onJudgeCourtChanged(nextCourtKey) {
-      const cleanKey = normalizeJudgeCourtKey(nextCourtKey);
-      const targetDb = await resolveCourtDbUrlFromSchema(cleanKey);
-      sessionStorage.setItem('fox_judge_court', cleanKey);
-      sessionStorage.setItem('fox_judge_db_' + cleanKey, targetDb);
-      const nextParams = new URLSearchParams(window.location.search);
-      nextParams.set('court', cleanKey);
-      nextParams.set('db', targetDb);
-      window.location.search = nextParams.toString();
+    // Đã khóa chức năng chọn / chuyển sân trực tiếp trên điện thoại trọng tài (chỉ vào đúng sân qua mã QR / link của sân)
+    function onJudgeCourtChanged() {
+      return false;
     }
 
     if (!urlParams.get('db')) {
@@ -1063,8 +1065,8 @@
 
     (function initJudgeCourtUI() {
       document.title = `TRỌNG TÀI QUYỀN (${COURT_LABEL.toUpperCase()}) - FOX-TAEKWONDO`;
-      const sel = document.getElementById('judgeCourtSelect');
-      if (sel) sel.value = COURT_KEY;
+      const lbl = document.getElementById('judgeCourtLockedLabel');
+      if (lbl) lbl.textContent = `🥋 ${COURT_LABEL}`;
       const brandPill = document.querySelector('.tb-brand-pill');
       if (brandPill) brandPill.textContent = `FOX • ${COURT_LABEL.toUpperCase()}`;
     })();
