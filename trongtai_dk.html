@@ -153,13 +153,30 @@
             text-transform: uppercase;
             letter-spacing: 0.4px;
         }
+        .court-select-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .court-select-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 22px;
+            height: 22px;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
         .court-select-input {
             width: 100%;
             background: #0d0d0d;
             color: #ffea00;
             border: 1.5px solid #555;
             border-radius: 8px;
-            padding: 10px 12px;
+            padding: 10px 12px 10px 40px;
             font-size: 1rem;
             font-weight: 900;
             outline: none;
@@ -177,18 +194,24 @@
 </head>
 <body>
     <div id="setup">
-        <h2 style="margin-bottom:4px; color:#ffea00;">CHỌN TRỌNG TÀI ĐỐI KHÁNG</h2>
+        <div style="display:flex; justify-content:center; margin-bottom:6px;">
+            <svg viewBox="0 0 64 64" aria-hidden="true" style="width:48px; height:48px; display:block; filter:drop-shadow(0 2px 6px rgba(229,28,35,0.45));"><path d="M13 6 L24 4 C24 14 40 14 40 4 L51 6 C47 14 48 22 54 27 L51 47 C47 56 38 61 32 61 C26 61 17 56 13 47 L10 27 C16 22 17 14 13 6 Z" fill="#f2f6fa" stroke="#000000" stroke-width="3.6" stroke-linejoin="round"/><path d="M10.8 27.5 C16.5 21 23 15.5 32 15.5 C41 15.5 47.5 21 53.2 27.5 L50.8 46.8 C47 55.2 38 60 32 60 C26 60 17 55.2 13.2 46.8 Z" fill="#e51c23" stroke="#000000" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 31 L43 31 M20 40 L44 40 M23 49 L41 49 M25 27 L25 51 M39 27 L39 51" fill="none" stroke="#8c0d12" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/><rect x="27" y="21" width="10" height="3.2" rx="1.2" fill="#ffffff" opacity="0.9"/><path d="M13 6 L24 4 C24 14 40 14 40 4 L51 6 C47 14 48 22 54 27 L51 47 C47 56 38 61 32 61 C26 61 17 56 13 47 L10 27 C16 22 17 14 13 6 Z" fill="none" stroke="#000000" stroke-width="3.4" stroke-linejoin="round"/></svg>
+        </div>
+        <h2 style="margin-top:0; margin-bottom:4px; color:#ffea00;">CHỌN TRỌNG TÀI ĐỐI KHÁNG</h2>
         <div id="setup-court-info">Đang kết nối bảng điểm sân đấu...</div>
         <div class="court-select-box">
             <label for="dkCourtSelect" class="court-select-label">Chọn Sân Thi Đấu (cô lập dữ liệu từng sân)</label>
-            <select id="dkCourtSelect" class="court-select-input" onchange="onDkCourtChanged(this.value)">
-                <option value="san_1">🥊 Sân 1</option>
-                <option value="san_2">🥊 Sân 2</option>
-                <option value="san_3">🥊 Sân 3</option>
-                <option value="san_4">🥊 Sân 4</option>
-                <option value="san_5">🥊 Sân 5</option>
-                <option value="san_6">🥊 Sân 6</option>
-            </select>
+            <div class="court-select-wrap">
+                <span class="court-select-icon"><svg viewBox="0 0 64 64" aria-hidden="true" style="width:22px; height:22px; display:block;"><path d="M13 6 L24 4 C24 14 40 14 40 4 L51 6 C47 14 48 22 54 27 L51 47 C47 56 38 61 32 61 C26 61 17 56 13 47 L10 27 C16 22 17 14 13 6 Z" fill="#f2f6fa" stroke="#000000" stroke-width="3.6" stroke-linejoin="round"/><path d="M10.8 27.5 C16.5 21 23 15.5 32 15.5 C41 15.5 47.5 21 53.2 27.5 L50.8 46.8 C47 55.2 38 60 32 60 C26 60 17 55.2 13.2 46.8 Z" fill="#e51c23" stroke="#000000" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 31 L43 31 M20 40 L44 40 M23 49 L41 49 M25 27 L25 51 M39 27 L39 51" fill="none" stroke="#8c0d12" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/><rect x="27" y="21" width="10" height="3.2" rx="1.2" fill="#ffffff" opacity="0.9"/><path d="M13 6 L24 4 C24 14 40 14 40 4 L51 6 C47 14 48 22 54 27 L51 47 C47 56 38 61 32 61 C26 61 17 56 13 47 L10 27 C16 22 17 14 13 6 Z" fill="none" stroke="#000000" stroke-width="3.4" stroke-linejoin="round"/></svg></span>
+                <select id="dkCourtSelect" class="court-select-input" onchange="onDkCourtChanged(this.value)">
+                    <option value="san_1">Sân 1</option>
+                    <option value="san_2">Sân 2</option>
+                    <option value="san_3">Sân 3</option>
+                    <option value="san_4">Sân 4</option>
+                    <option value="san_5">Sân 5</option>
+                    <option value="san_6">Sân 6</option>
+                </select>
+            </div>
         </div>
         <button id="btn-R1" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R1')">TRỌNG TÀI 1 (R1)</button>
         <button id="btn-R2" style="background:#444; padding:26px; width:80%; max-width:420px; margin:8px auto; display:block; font-size:1.2rem;" onclick="startRef('R2')">TRỌNG TÀI 2 (R2)</button>
