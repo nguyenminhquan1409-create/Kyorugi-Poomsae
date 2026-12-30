@@ -30,14 +30,21 @@
       background: radial-gradient(circle at 50% 25%, #0c1a36 0%, #03060c 75%);
     }
     .setup-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 10px; width: 100%; max-width: 560px;
     }
+    .setup-grid.count-1 .judge-pick-btn { grid-column: span 6; }
+    .setup-grid.count-3 .judge-pick-btn { grid-column: span 2; }
+    .setup-grid.count-5 .judge-pick-btn:nth-child(-n+3) { grid-column: span 2; }
+    .setup-grid.count-5 .judge-pick-btn:nth-child(n+4) { grid-column: span 3; }
+    .setup-grid.count-7 .judge-pick-btn:nth-child(-n+3) { grid-column: span 2; }
+    .setup-grid.count-7 .judge-pick-btn:nth-child(n+4) { grid-column: span 3; }
     .judge-pick-btn {
       background: #102040; border: 2px solid #2b4c84; color: #fff;
-      border-radius: 14px; padding: 18px 10px; font-size: 1rem; font-weight: 900;
+      border-radius: 14px; padding: 18px 8px; font-size: clamp(0.84rem, 2.8vw, 1rem); font-weight: 900;
       font-family: 'RobotoNumbers', Verdana, sans-serif;
       cursor: pointer; transition: 0.15s;
+      min-width: 0;
     }
     .judge-pick-btn:active { transform: scale(0.96); }
     .judge-pick-btn.taken {
@@ -871,7 +878,6 @@
   <div id="setupScreen">
     <div style="font-size:2.4rem;">🥋</div>
     <h2 style="margin:0; color:#ffea00; text-align:center; font-size:1.25rem; letter-spacing:0.4px;">CHỌN VỊ TRÍ TRỌNG TÀI QUYỀN</h2>
-    <div id="setupCourtInfo" style="font-size:0.85rem; color:#94a3b8; text-align:center;">Đang kết nối bảng điểm sân đấu...</div>
     <div class="setup-name-box" style="margin-bottom:0.2rem;">
       <label for="judgeCourtSelect" class="setup-name-lbl">Chọn Sân Thi Đấu (cô lập dữ liệu từng sân)</label>
       <select id="judgeCourtSelect" class="setup-name-input" onchange="onJudgeCourtChanged(this.value)" style="cursor:pointer; color:#ffea00; font-weight:900;">
@@ -1059,8 +1065,6 @@
       if (sel) sel.value = COURT_KEY;
       const brandPill = document.querySelector('.tb-brand-pill');
       if (brandPill) brandPill.textContent = `FOX • ${COURT_LABEL.toUpperCase()}`;
-      const infoEl = document.getElementById('setupCourtInfo');
-      if (infoEl) infoEl.textContent = `Đang kết nối ${COURT_LABEL} (${POOMSAE_BASE_PATH})...`;
     })();
     const urlAutoPw = (urlParams.get('pw') || '').trim();
     const urlAutoName = (urlParams.get('name') || '').trim();
@@ -1589,9 +1593,6 @@
 
     function renderSetupButtons() {
       const count = [1, 3, 5, 7].includes(Number(boardState.judgeCount)) ? Number(boardState.judgeCount) : 5;
-      const typeTxt = boardState.poomsaeType === 'freestyle' ? 'Quyền Sáng tạo (6+4)' : 'Quyền Tiêu chuẩn (4+6)';
-      const modeTxt = isDualBoardMode() ? 'Cá nhân (2 VĐV cùng lúc)' : 'Đôi / Đồng đội / Từng lượt';
-      document.getElementById('setupCourtInfo').innerHTML = `Trọng Tài: <b style="color:#ffea00;">${count} TT</b> • <b style="color:#38bdf8;">${typeTxt}</b> • <b style="color:#00e676;">${modeTxt}</b>`;
 
       const nameInp = document.getElementById('judgeNameInput');
       if (nameInp && !nameInp.value && myJudgeName && document.activeElement !== nameInp) {
@@ -1599,6 +1600,7 @@
       }
 
       const grid = document.getElementById('judgePickGrid');
+      grid.className = `setup-grid count-${count}`;
       let html = '';
       for (let i = 1; i <= count; i++) {
         const id = 'R' + i;
